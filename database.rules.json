@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "secrets": {
+      ".read": false,
+      "hostClaims": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length < 64"
+        }
+      }
+    },
+    "game": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('secrets/hostClaims/' + auth.uid).val() === 'gateB12-pralines'"
+    },
+    "rows": {
+      ".read": "auth != null",
+      "$row": {
+        ".write": "auth != null && ($row.matches(/^([1-9]|1[0-2])$/))",
+        ".validate": "!newData.exists() || newData.hasChildren()"
+      }
+    }
+  }
+}
