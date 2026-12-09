@@ -203,7 +203,7 @@ ${allie(C.log[0].text)}</div>`;
     const st = stage(), i = PLAY.indexOf(st), dest = stopOf(st);
     const snack = C.log.filter(e => e.when === st && (e.kind === 'snack' || e.kind === 'preflight'));
     const e = snack[snack.length - 1] || { text: '' };
-    const txt = st === 's1' ? 'Cabin crew, prepare for takeoff. Next stop: Brooklyn.' : e.text;
+    const txt = st === 's1' ? "Welcome aboard, everyone. We're all checked in and cleared for departure. Cabin crew, prepare for takeoff. Next stop: Brooklyn." : e.text;
     return `<div class="flight"><div class="eyebrow" style="justify-content:center">${st === 'fin' ? 'Final approach' : st === 's1' ? 'Now departing Gate B12' : 'Wheels up'} · landing in <span id="landin"></span> sec</div>
 <h1 class="title" style="text-align:center">Next stop: ${esc(dest.city)}</h1>
 ${ART.routeStrip(C.stops, i)}

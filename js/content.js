@@ -10,7 +10,7 @@ window.AA_CONTENT = {
 
   // Allie's announcements, unlocked as the row progresses. "when" = the stage at which it appears.
   log: [
-    { when: 's1', kind: 'preflight', text: "Hello, folks, this is your captain, Allie, and welcome aboard. We've got a few stops today: Brooklyn, Chicago, La Grange, Texas, and Los Angeles, before we head home to Morristown. At every stop, our makers have left a little something for you to figure out, and you'll pick up a souvenir luggage tag to take home. Sit back, enjoy our in-flight snacks, and go ahead and crack open your drink, all 12 ounces of it. Cabin crew, prepare for takeoff." },
+    { when: 's1', kind: 'preflight', text: "Hello, folks, this is your captain, Allie, and welcome aboard. We've got a few stops today: Brooklyn, Chicago, La Grange, Texas, and Los Angeles, with our final stop in Morristown, New Jersey. At every stop, our makers have left a little something for you to figure out, and you'll pick up a souvenir luggage tag to take home. Sit back, enjoy our in-flight snacks, and go ahead and crack open your drink, all 12 ounces of it. Head to your breakout rooms, check in with your team number, and I'll see you on board." },
     { when: 's1', kind: 'arrive', text: 'Welcome to Brooklyn, where three friends started mixing bitters in a single mason jar.' },
     { when: 's2', kind: 'snack', text: 'First luggage tag secured. Now serving: a 5-ounce bag of milk chocolate almonds from PwP Treats in Chicago.', special: 'For our special meal passengers: 2-ounce organic dried pineapple from Mavuno Harvest, plus 1.1-ounce cheese-less crackers from Every Body Eat, made just outside Chicago.' },
     { when: 's2', kind: 'arrive', text: 'Welcome to Chicago. Mind the gap.' },
@@ -21,7 +21,7 @@ window.AA_CONTENT = {
     { when: 'fin', kind: 'snack', text: "That's your last souvenir tag. Please save your pretzels for landing. We're beginning our final approach into Morristown." },
     { when: 'fin', kind: 'glitch', text: "Folks, this is your captain. We've got a small situation. The airport's system just went down, which, as you may have heard, has been going around lately, and it wiped our flight number. Tower can't clear an unknown flight to land, so I'm going to need your help. Grab your cargo, wrappers and all." },
     { when: 'fin', kind: 'tower', text: 'Morristown tower: "Standard procedure: heaviest cargo loads first. Load your hold, close the cargo doors, then read me the backs of your tags in loading order to confirm your flight."' },
-    { when: 'landed', kind: 'landing', text: "Tower confirms: Flight ALGN-2027, cleared to land. Welcome home, passengers, and happy 2027. Now open those pretzels. Savor by Suzie says a pretzel is a symbol of love and good luck, and I can't think of a better way to start a new year. Thanks for flying with me." }
+    { when: 'landed', kind: 'landing', text: "Tower confirms: Flight ALGN-2027, cleared to land. Welcome to Morristown, passengers, and happy 2027. Now open those pretzels. Savor by Suzie says a pretzel is a symbol of love and good luck, and I can't think of a better way to start a new year. Thanks for flying with me." }
   ],
 
   roles: {
