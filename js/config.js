@@ -25,7 +25,14 @@ if (/[?&]fast\b/.test(location.search)) window.AA_SETTINGS.flightMs = 1500;
 // Add a file to /audio and its length in seconds; the flight lasts the recording plus 3 seconds.
 // Legs: s1 = takeoff to Brooklyn, s2 = to Chicago, s3 = to La Grange, s4 = to LA, fin = final approach.
 window.AA_AUDIO = {
-  // s1: { src: 'audio/s1.mp3', sec: 25 },
+  s1: { src: 'audio/s1.mp3', sec: 7.0 },
+  s2: { src: 'audio/s2.mp3', sec: 17.7 },
+  s3: { src: 'audio/s3.mp3', sec: 13.0 },
+  s4: { src: 'audio/s4.mp3', sec: 15.9 },
+  fin: { src: 'audio/fin.mp3', sec: 6.6 },
+  glitch: { src: 'audio/glitch.mp3' },
+  landing: { src: 'audio/landing.mp3' },
+  opener: { src: 'audio/opener.mp3' }
 };
 // ?local runs without Firebase (single-browser test mode).
 if (/[?&]local\b/.test(location.search)) window.AA_FIREBASE = null;

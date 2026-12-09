@@ -65,7 +65,7 @@
       }, 1300);
     },
     depart() { S.ambientOff(); S.ding(); setTimeout(S.humOn, 900); },
-    landed() { S.ambientOff(); S.humOff(); S.touchdown(); setTimeout(() => file('applause', { vol: 0.5 }), 700); setTimeout(() => file('celebrate', { vol: 0.35 }), 2500); }
+    landed() { S.ambientOff(); S.humOff(); S.touchdown(); setTimeout(() => file('applause', { vol: 0.5 }), 700); setTimeout(() => file('celebrate', { vol: 0.15 }), 2500); }
   };
   window.AA_SND = S;
 })();

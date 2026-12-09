@@ -23,6 +23,8 @@
   }
 
   let rows = {}, game = {}, big = false;
+  const opener = new Audio('audio/opener.mp3'); opener.preload = 'auto';
+  ['play', 'pause', 'ended'].forEach(ev => opener.addEventListener(ev, () => { lastHtml = ''; draw(); }));
   sync.on('rows', r => { rows = r || {}; draw(); });
   sync.on('game', g => { game = g || {}; draw(); });
   setInterval(draw, 1000);
@@ -52,7 +54,7 @@
       return `<tr><td><b style="font-size:17px">${r.name ? esc(r.name) : 'Team ' + esc(id)}</b><div class="muted" style="font-size:12px">${r.name ? 'Team ' + esc(id) : 'No name yet'}</div></td><td>${on}/${pax.length}<div class="muted" style="font-size:12px">${pax.map(p => esc(p.name)).join(', ')}</div></td><td><div class="prog">${PLAY.map((s, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}" title="${s}"></i>`).join('')}</div><div class="muted" style="font-size:12px">${({ lobby: 'At the gate', s1: 'Brooklyn', s2: 'Chicago', s3: 'La Grange', s4: 'Los Angeles', fin: 'Cargo check', landed: 'Landed' })[r.stage || 'lobby']}${r.forced ? ' (sent to finale)' : ''}</div></td><td class="num">${r.hintsUsed || 0}</td><td class="num">${r.startedAt ? mmss(elapsed(r)) : '–'}</td><td><button data-reset="${esc(id)}">Reset</button></td></tr>`;
     }).join('');
     const html = `<div class="hgrid"><div class="panel"><h2 style="margin-bottom:8px">Teams</h2>${allRows.length ? `<table><thead><tr><th>Team</th><th>Online</th><th>Progress</th><th>Calls</th><th>Time</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>` : '<p class="muted">No teams have checked in yet.</p>'}</div>
-<div class="stack"><div class="panel ctl"><h3>Announcements</h3><div class="r"><input id="bt" placeholder="Banner message to every passenger" value="${esc(game.banner || '')}"><button id="bset" class="primary">Show</button><button id="bclr">Clear</button></div>
+<div class="stack"><div class="panel ctl"><h3>Captain's opener</h3><div class="r"><button id="opbtn" class="primary">${opener.paused ? 'Play opener' : 'Pause opener'}</button><button id="oprst">Restart</button></div><div class="muted" style="font-size:13px;margin-bottom:8px">Play this in the main room before breakouts. In Meet, share a tab with audio, or play it near your mic.</div><h3>Announcements</h3><div class="r"><input id="bt" placeholder="Banner message to every passenger" value="${esc(game.banner || '')}"><button id="bset" class="primary">Show</button><button id="bclr">Clear</button></div>
 <h3 style="margin-top:8px">Party clock</h3><div class="r"><input id="cm" type="number" min="1" max="90" value="45" style="max-width:110px"><button id="cset" class="primary">Start countdown</button><button id="cclr">Stop</button></div><div class="muted" style="font-size:13px">Start it when you open breakout rooms. At about 8 minutes left, send every team to the finale.</div>${game.endsAt ? `<div class="muted">Time left: <b>${mmss(game.endsAt - sync.now())}</b></div>` : ''}
 <h3 style="margin-top:8px">Flow</h3><div class="r"><button id="tofin">Send every team to the finale</button><button id="endg">End the game</button></div>
 ${game.phase === 'finale' ? '<div class="warn">All teams have been sent to the finale. Teams that hadn\'t finished keep their stop count for the leaderboard.</div>' : ''}${game.phase === 'ended' ? '<div class="warn">Game ended. Passengers see the thank-you screen.</div>' : ''}
@@ -73,6 +75,8 @@ ${game.phase === 'finale' ? '<div class="warn">All teams have been sent to the f
     $('cclr').onclick = () => setGame({ endsAt: null });
     $('tofin').onclick = () => confirmBox('Send every team that hasn\'t reached it to the finale now?', () => setGame({ phase: 'finale', tags }));
     $('endg').onclick = () => confirmBox('End the game for everyone?', () => setGame({ phase: 'ended' }));
+    $('opbtn').onclick = () => { if (opener.paused) opener.play(); else opener.pause(); };
+    $('oprst').onclick = () => { opener.currentTime = 0; opener.play(); };
     $('resetall').onclick = () => confirmBox('Reset every team? All progress, names and passengers are cleared.', () => { sync.update('rows', Object.fromEntries(Object.keys(rows).map(k => [k, null]))); setGame({ phase: null, tags: null, endsAt: null, banner: null }); });
     $('reopen').onclick = () => setGame({ phase: null, tags: null });
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmBox(`Reset Team ${b.dataset.reset}? Their progress goes back to the gate.`, () => sync.update('rows', { [b.dataset.reset]: null })));

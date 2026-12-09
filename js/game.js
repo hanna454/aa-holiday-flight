@@ -30,8 +30,9 @@
   const thunk = () => beep(140, .12, 'sine');
 
   let voice = null;
-  function playLeg(st) { const a = (window.AA_AUDIO || {})[st]; if (!a || !a.src) return; try { if (voice) voice.pause(); voice = new Audio(a.src); voice.volume = 1; voice.muted = SND.muted; SND.voice = voice; setTimeout(() => voice.play().catch(() => { }), 1200); } catch (e) { } }
-  const legMs = st => { const a = (window.AA_AUDIO || {})[st]; return ((a && a.sec) ? a.sec * 1000 + 3000 : SET.flightMs); };
+  function playVoice(key, delay) { const a = (window.AA_AUDIO || {})[key]; if (!a || !a.src) return; try { if (voice) voice.pause(); const v = new Audio(a.src); voice = v; v.volume = 1; v.muted = SND.muted; SND.voice = v; setTimeout(() => { if (voice === v) v.play().catch(() => { }); }, delay || 0); } catch (e) { } }
+  const playLeg = st => playVoice(st, 1400);
+  const legMs = st => { const a = (window.AA_AUDIO || {})[st]; return ((a && a.sec) ? Math.max(12000, a.sec * 1000 + 5000) : SET.flightMs); };
 
   // ---------- state ----------
   const sync = await window.AA_SYNC();
@@ -67,7 +68,7 @@
     if (ps && ps !== st) {
       const i = PLAY.indexOf(ps);
       if (i >= 0 && i < 4 && row.tags && row.tags[ps] && !row.forced) woohoo();
-      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); SND.landed(); woohoo(); confetti(); }
+      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); SND.landed(); woohoo(); confetti(); playVoice('landing', 2200); }
     }
     lastStage = st;
   }
@@ -112,7 +113,7 @@
 
   function arrived() {
     const st = stage(); if (atGate()) return; SND.arrive(st); const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
-    if (st === 'fin') { $('toast').classList.remove('on'); beep(330, .3, 'triangle'); setTimeout(() => beep(262, .4, 'triangle'), 220); return; }
+    if (st === 'fin') { playVoice('glitch', 4200); $('toast').classList.remove('on'); beep(330, .3, 'triangle'); setTimeout(() => beep(262, .4, 'triangle'), 220); return; }
     if (e.length) { toast(e[e.length - 1].text); chime(); }
   }
 
