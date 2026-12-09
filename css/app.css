@@ -222,3 +222,9 @@ button.big{min-height:56px;font-size:18px;padding:0 28px;margin-top:8px}
 .flightbar .pl{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);color:var(--purple);font-size:22px;line-height:1;animation:flyacross var(--dur) linear forwards}
 @keyframes flyacross{to{left:100%}}
 @media (prefers-reduced-motion:reduce){.wisp,.sky2,.sky2 .far,.flightbar .pl{animation:none}}
+.tg.flip{position:relative;perspective:600px;aspect-ratio:120/170}
+.tg.flip .f,.tg.flip .b{position:absolute;inset:0;backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
+.tg.flip .b{transform:rotateY(180deg)}
+.tg.flip.over .f{transform:rotateY(-180deg)}.tg.flip.over .b{transform:rotateY(0)}
+.crate.sealed{cursor:default}
+#doors[disabled]{opacity:.5;cursor:not-allowed}
