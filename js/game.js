@@ -160,13 +160,13 @@
   function allie(text, special, glitch) { return `<div class="allie ${glitch ? 'glitchy' : ''}"><div class="av">${ART.logo(28, '#fff')}</div><div class="bub"><div class="who">Captain Allie</div>${esc(text)}${special ? `<div class="sp">${esc(special)}</div>` : ''}</div></div>`; }
 
   function viewJoin() {
-    const rows = `<option value="" ${me.row ? '' : 'selected'} disabled>Choose your room</option>` + Array.from({ length: SET.maxRows }, (_, i) => `<option value="${i + 1}" ${me.row == i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('');
+    const rows = `<option value="" ${me.row ? '' : 'selected'} disabled>Choose your team</option>` + Array.from({ length: SET.maxRows }, (_, i) => `<option value="${i + 1}" ${me.row == i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('');
     return `<div class="eyebrow">${ART.icon('bridge', 18)} Alignable holiday party</div>
 <h1 class="title">Your holiday flight is now boarding.</h1>
-<p class="lead">Check in with the breakout room you were shuffled into. Everyone in your room flies together as one team.</p>
+<p class="lead">Check in with the team number you were given. Everyone on your team flies together.</p>
 <div class="pass"><div class="main"><div class="k">Boarding pass</div><div class="route-big">Brooklyn → Chicago → La Grange → Los Angeles → Morristown</div>
 <form class="form" id="joinf"><label>Passenger name<input id="jn" maxlength="24" value="${esc(me.name || '')}" placeholder="First name" autocomplete="given-name"></label>
-<label>Your breakout room<select id="jr">${rows}</select></label>
+<label>Your team<select id="jr">${rows}</select></label>
 <div><div style="margin-bottom:4px;font-weight:600">In-flight meal (snack box)</div><div class="seg"><button type="button" data-box="standard" class="${me.box !== 'special' ? 'on' : ''}">Standard</button><button type="button" data-box="special" class="${me.box === 'special' ? 'on' : ''}">Allergy friendly</button></div></div>
 <button class="primary" type="submit">Check in</button><div class="msg bad" id="jmsg"></div></form></div>
 <div class="stub"><div class="k">Gate</div><div class="v" style="font-size:44px">B12</div><div class="k" style="margin-top:10px">Carry-on</div><div>Your snack box, unopened</div><div class="k" style="margin-top:10px">Captain</div><div>Allie</div><div class="stubmark">${ART.logo(56, 'rgba(255,255,255,.9)')}</div></div></div>`;
@@ -174,18 +174,18 @@
   function bindJoin() {
     let box = me.box || 'standard';
     document.querySelectorAll('[data-box]').forEach(b => b.onclick = () => { box = b.dataset.box; document.querySelectorAll('[data-box]').forEach(x => x.classList.toggle('on', x === b)); });
-    $('joinf').onsubmit = e => { e.preventDefault(); const n = $('jn').value.trim(); if (!n) { $('jmsg').textContent = 'Add your name first'; return; } if (!$('jr').value) { $('jmsg').textContent = 'Pick your breakout room'; return; } me = { name: n, row: $('jr').value, box }; saveMe(); lastKey = ''; joinRow(); };
+    $('joinf').onsubmit = e => { e.preventDefault(); const n = $('jn').value.trim(); if (!n) { $('jmsg').textContent = 'Add your name first'; return; } if (!$('jr').value) { $('jmsg').textContent = 'Pick your team number'; return; } me = { name: n, row: $('jr').value, box }; saveMe(); lastKey = ''; joinRow(); };
     $('jn').oninput = () => $('jmsg').textContent = '';
   }
 
   function viewLobby() {
     return `<div class="eyebrow">${ART.icon('bridge', 18)} Gate B12 · Team ${esc(me.row)}</div>
 <h1 class="title">Welcome aboard, ${esc(me.name)}.</h1>
-<p class="lead">Wait for everyone in your breakout room to check in, pick a team name, then board together.</p>
+<p class="lead">Wait for everyone on your team to check in, pick a team name, then board together.</p>
 <div class="grid2"><div class="stack"><div class="panel"><h3>Name your crew</h3><div class="answer" style="margin-top:10px"><input id="tname" maxlength="28" placeholder="Team name" value="${esc(row.name || '')}" autocomplete="off"><button id="tsave">Save</button></div><div class="msg" id="tmsg"></div></div>
 <div class="panel"><h3>Passengers on Team ${esc(me.row)}</h3><div class="pax" id="pax"></div>
 <ul class="rules"><li>Cameras on, talk it out.</li><li>Each puzzle has roles. One person per role, and you only see your own piece.</li><li>No screen sharing. Describe what you see out loud.</li><li>Stuck? Call the cockpit for a hint. Each call adds 2 minutes.</li></ul>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="primary" id="boardbtn">Everyone's here: board the plane</button><button id="switch">Change room or meal</button></div></div></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="primary" id="boardbtn">Everyone's here: board the plane</button><button id="switch">Change team or meal</button></div></div></div>
 ${allie(C.log[0].text)}</div>`;
   }
   function bindLobby() {
@@ -217,7 +217,7 @@ ${ART.windowScene()}
   function cockpit(st) { return `<div class="cockpit"><button id="hintbtn"></button><span class="muted" style="font-size:14px">Your team shares ${SET.hintBudget} calls for the whole flight.</span><ol id="hintlist"></ol></div>`; }
   function answerBox(st, ph) { return `<div class="panel" style="margin-top:16px"><label for="ans" style="font-weight:700">Team answer</label><div class="answer"><input id="ans" placeholder="${ph}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
   function rolePicker(st, note) {
-    return `<div class="roles">${C.roles[st].map(r => `<button class="role" data-role="${r.id}"><span>${r.name}</span><small>${r.blurb}</small><span class="who"></span></button>`).join('')}</div><p class="muted" style="margin:-6px 0 14px;font-size:14px">${note}</p>`;
+    return `<div class="roles">${C.roles[st].map(r => `<button class="role" data-role="${r.id}"><span>${r.name}</span><small>${r.blurb}</small><span class="who"></span></button>`).join('')}</div><p class="muted" style="margin:-6px 0 4px;font-size:14px">${note}</p><div class="msg bad" id="rolemsg" style="margin:0 0 12px;min-height:1.2em"></div>`;
   }
   function head(st) { const s = stopOf(st); return `<div class="eyebrow">${ART.icon(s.icon, 18)} Stop ${PLAY.indexOf(st) + 1} of 5 · ${esc(s.city)} · ${esc(s.maker)}</div><h1 class="title">${esc(s.title)}</h1>`; }
 
@@ -292,7 +292,14 @@ ${answerBox('s3', 'Two words')}`;
   // ---------- binding ----------
   function bindStop(st) {
     document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
-      const R = Object.assign({}, myRoles(st)); if (R[b.dataset.role]) delete R[b.dataset.role]; else { const h = roleHolder(st, b.dataset.role); if (h) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 220); return; } R[b.dataset.role] = true; }
+      const R = Object.assign({}, myRoles(st)); if (R[b.dataset.role]) delete R[b.dataset.role]; else {
+        const shake = msg => { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 220); const rm = $('rolemsg'); if (rm && msg) { rm.textContent = msg; setTimeout(() => { if (rm.textContent === msg) rm.textContent = ''; }, 4000); } };
+        const h = roleHolder(st, b.dataset.role); if (h) { shake(h.name + ' has that one.'); return; }
+        const w = id => (st === 's1' && id === 'p23') ? 2 : 1, total = st === 's1' ? 5 : C.roles[st].length;
+        const crew = Math.max(1, players().filter(p => p.on || p.id === sync.uid).length), cap = Math.ceil(total / crew);
+        const mine = Object.keys(R).reduce((n, k) => n + w(k), 0);
+        if (mine + w(b.dataset.role) > cap) { shake('Leave some for your crew. Give up a role first, or wait for a teammate to drop.'); return; }
+        R[b.dataset.role] = true; }
       sync.update(rowPath() + '/players/' + sync.uid, { ['roles/' + st]: Object.keys(R).length ? R : null });
     });
     const hb = $('hintbtn'); if (hb) hb.onclick = () => {
