@@ -199,10 +199,11 @@ ${allie(C.log[0].text)}</div>`;
     const snack = C.log.filter(e => e.when === st && (e.kind === 'snack' || e.kind === 'preflight'));
     const e = snack[snack.length - 1] || { text: '' };
     const txt = st === 's1' ? 'Cabin crew, prepare for takeoff. Next stop: Brooklyn.' : e.text;
-    return `<div class="flight"><div class="eyebrow" style="justify-content:center">${st === 'fin' ? 'Final approach' : st === 's1' ? 'Now departing Gate B12' : 'Wheels up'} · landing in <span id="landin"></span>s</div>
+    return `<div class="flight"><div class="eyebrow" style="justify-content:center">${st === 'fin' ? 'Final approach' : st === 's1' ? 'Now departing Gate B12' : 'Wheels up'} · landing in <span id="landin"></span> sec</div>
 <h1 class="title" style="text-align:center">Next stop: ${esc(dest.city)}</h1>
 ${ART.routeStrip(C.stops, i)}
 ${ART.windowScene()}
+<div class="flightbar"><span>${i === 0 ? 'Gate B12' : esc(stopOf(PLAY[i - 1]).short)}</span><span class="trk"><span class="pl" style="--dur:${Math.max(1, (row.arriveAt - sync.now()) / 1000).toFixed(1)}s"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg></span></span><span>${esc(dest.short)}</span></div>
 <div style="display:flex;justify-content:center">${allie(txt, st !== 's1' ? e.special : null)}</div></div>`;
   }
 

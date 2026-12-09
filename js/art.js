@@ -50,8 +50,9 @@ function tag(l,d,label){
 
 // Airplane window flight scene
 function windowScene(){
- const clouds=Array.from({length:8},(_,i)=>{const w=90+(i*23)%70;return `<svg class="cloud c${i%3}" width="${w}" height="${w*.5}" viewBox="0 0 100 50" style="top:${8+((i*29)%62)}%;--d:${7+(i%4)*2.5}s;--delay:-${i*1.7}s" aria-hidden="true"><ellipse cx="38" cy="34" rx="34" ry="14" fill="#fff"/><ellipse cx="58" cy="24" rx="26" ry="18" fill="#fff"/><ellipse cx="30" cy="26" rx="16" ry="12" fill="#fff"/></svg>`}).join('');
- return `<div class="window"><div class="sky"><div class="sun"></div>${clouds}<div class="wing"></div></div><div class="shade"></div></div>`;
+ const wisps=Array.from({length:9},(_,i)=>`<i class="wisp" style="top:${12+((i*37)%70)}%;--w:${140+(i*53)%160}px;--h:${36+(i*17)%40}px;--d:${3.2+(i%4)*1.1}s;--delay:-${(i*0.9).toFixed(1)}s;--o:${(0.35+(i%3)*0.2).toFixed(2)}"></i>`).join('');
+ const wing=`<svg class="wing2" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f8"/><stop offset=".55" stop-color="#cfd4de"/><stop offset="1" stop-color="#9aa2b2"/></linearGradient></defs><path d="M-20 220 L-20 150 L300 92 L352 88 L360 98 L40 220 Z" fill="url(#wg)"/><path d="M-20 150 L300 92 L352 88" stroke="#ffffff" stroke-opacity=".7" stroke-width="2" fill="none"/><path d="M300 92 L352 88 L392 20 L376 18 Z" fill="#6c33d8"/><path d="M352 88 L392 20" stroke="#fcd639" stroke-width="3"/><rect x="150" y="150" width="70" height="5" rx="2" fill="#8b93a4" transform="rotate(-10 185 152)"/></svg>`;
+ return `<div class="cabin"><div class="bezel"><div class="pane"><div class="sky2"><div class="far"></div>${wisps}${wing}</div><div class="glare"></div><div class="shade2"><span></span></div></div></div></div>`;
 }
 
 // Route strip
