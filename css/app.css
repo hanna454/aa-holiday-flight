@@ -198,3 +198,6 @@ button.big{min-height:56px;font-size:18px;padding:0 28px;margin-top:8px}
 .crate:not(.carry){background:#9a6a3c var(--ph-wood) center/400px;background-blend-mode:multiply}
 .allie.glitchy .bub{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(252,214,57,.35)}
 .crate:not(.carry) .nm,.crate:not(.carry) .mk{background:rgba(255,246,228,.9);border-radius:4px;padding:1px 4px}.crate:not(.carry) .mk{display:inline-block;margin-top:3px}
+.boxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;text-align:left}
+.boxitem{border-radius:10px;padding:12px 14px;background-color:#f3e7cf;background-image:linear-gradient(rgba(255,252,240,.85),rgba(255,252,240,.85)),var(--ph-kraft);background-size:cover;box-shadow:var(--sh)}
+.boxitem .nm{font-weight:800}.boxitem .mk{color:var(--muted);font-size:14px}.boxitem .nt{margin-top:6px;font-size:14px;color:var(--deep)}
