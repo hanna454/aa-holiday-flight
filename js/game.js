@@ -23,14 +23,14 @@
   }
 
   // ---------- audio ----------
-  let actx = null;
-  function beep(f, d, type) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.2, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) { } }
+  const SND = window.AA_SND;
+  function beep(f, d, type) { SND.beep(f, d, type || 'triangle'); }
   const chime = () => { beep(784, .35, 'sine'); setTimeout(() => beep(1046, .5, 'sine'), 160); };
   const woohoo = () => { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'sine'), i * 90)); setTimeout(() => beep(1568, .5, 'triangle'), 520); };
   const thunk = () => beep(140, .12, 'sine');
 
   let voice = null;
-  function playLeg(st) { const a = (window.AA_AUDIO || {})[st]; if (!a || !a.src) return; try { if (voice) voice.pause(); voice = new Audio(a.src); voice.play().catch(() => { }); } catch (e) { } }
+  function playLeg(st) { const a = (window.AA_AUDIO || {})[st]; if (!a || !a.src) return; try { if (voice) voice.pause(); voice = new Audio(a.src); voice.volume = 1; voice.muted = SND.muted; SND.voice = voice; setTimeout(() => voice.play().catch(() => { }), 1200); } catch (e) { } }
   const legMs = st => { const a = (window.AA_AUDIO || {})[st]; return ((a && a.sec) ? a.sec * 1000 + 3000 : SET.flightMs); };
 
   // ---------- state ----------
@@ -67,7 +67,7 @@
     if (ps && ps !== st) {
       const i = PLAY.indexOf(ps);
       if (i >= 0 && i < 4 && row.tags && row.tags[ps] && !row.forced) woohoo();
-      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); woohoo(); confetti(); }
+      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); SND.landed(); woohoo(); confetti(); }
     }
     lastStage = st;
   }
@@ -105,13 +105,13 @@
   setInterval(() => {
     if (row && row.startedAt && !row.finishedAt) $('clock').textContent = 'Flight time ' + mmss(elapsed());
     const pc = $('partyclock'); if (pc && game.endsAt) pc.textContent = mmss(game.endsAt - sync.now());
-    const fl = flying(); if (wasFlying !== null && fl !== wasFlying) { if (!fl) arrived(); else playLeg(stage()); render(true); } wasFlying = fl;
+    const fl = flying(); if (wasFlying !== null && fl !== wasFlying) { if (!fl) arrived(); else { SND.depart(); playLeg(stage()); } render(true); } wasFlying = fl;
     if (row && stage() === 'lobby' && row.lobbyAt) { const left = row.lobbyAt + SET.lobbySec * 1000 - sync.now(), lc = $('lobbyclock'); if (lc) lc.textContent = left > 0 ? Math.floor(left / 60000) + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0') : 'now'; if (left <= 0) board(); }
     const cd = $('landin'); if (cd && row && row.arriveAt) cd.textContent = Math.max(0, Math.ceil((row.arriveAt - sync.now()) / 1000));
   }, 400);
 
   function arrived() {
-    const st = stage(); if (atGate()) return; const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
+    const st = stage(); if (atGate()) return; SND.arrive(st); const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
     if (st === 'fin') { $('toast').classList.remove('on'); beep(330, .3, 'triangle'); setTimeout(() => beep(262, .4, 'triangle'), 220); return; }
     if (e.length) { toast(e[e.length - 1].text); chime(); }
   }
@@ -131,7 +131,7 @@
       else if (st === 'landed') app.innerHTML = viewLanded();
       else if (gate) { app.innerHTML = viewStamp(); bindStamp(); }
       else if (fl) app.innerHTML = viewFlight();
-      else { app.innerHTML = viewStop(st); bindStop(st); }
+      else { app.innerHTML = viewStop(st); bindStop(st); SND.ambientFor(st); }
       window.scrollTo({ top: 0 });
     }
     live();
@@ -400,6 +400,7 @@ ${answerBox('s3', 'Two words')}`;
   }
   let tt = null;
   function toast(text, glitch) { const t = $('toast'); t.innerHTML = allie(text, null, glitch); t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 9000); t.onclick = () => t.classList.remove('on'); }
+  const sb = $('sndbtn'); const sndLabel = () => sb.textContent = SND.muted ? 'Sound off' : 'Sound on'; sndLabel(); sb.onclick = () => { SND.toggle(); sndLabel(); };
   $('boxbtn').onclick = () => {
     const sp = me.box === 'special', list = C.manifest[sp ? 'special' : 'standard'];
     const notes = { 'Grapefruit sparkling aperitif': 'Crack it open: bright, tart grapefruit with a bitter finish.' };

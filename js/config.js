@@ -29,3 +29,9 @@ window.AA_AUDIO = {
 };
 // ?local runs without Firebase (single-browser test mode).
 if (/[?&]local\b/.test(location.search)) window.AA_FIREBASE = null;
+
+// Sound files Hanna adds to /audio. Leave a line out until the file exists.
+window.AA_SFX = {
+  // brooklyn: 'audio/brooklyn.mp3', ice: 'audio/ice.mp3', 'bakery-bell': 'audio/bakery-bell.mp3', la: 'audio/la.mp3',
+  // 'screen-door': 'audio/screen-door.mp3', applause: 'audio/applause.mp3', celebrate: 'audio/celebrate.mp3',
+};
