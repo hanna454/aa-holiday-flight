@@ -91,7 +91,7 @@
   // ---------- top bar ----------
   function bar() {
     const st = stage(), started = row && row.startedAt;
-    $('clock').hidden = !started; $('calls').hidden = !started; $('logbtn').hidden = !started;
+    $('clock').hidden = !started; $('calls').hidden = !started; $('logbtn').hidden = !started; $('boxbtn').hidden = !(me.row && me.name);
     if (started) { $('clock').textContent = 'Flight time ' + mmss(elapsed()); $('calls').textContent = 'Cockpit calls left: ' + Math.max(0, hintsLeft()); }
     const f = $('fno');
     if (st === 'fin' && !flying() && !atGate()) { f.hidden = false; f.textContent = 'Flight ????-????'; f.classList.add('glitch'); }
@@ -374,6 +374,14 @@ ${answerBox('s3', 'Two words')}`;
   }
   let tt = null;
   function toast(text, glitch) { const t = $('toast'); t.innerHTML = allie(text, null, glitch); t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 9000); t.onclick = () => t.classList.remove('on'); }
+  $('boxbtn').onclick = () => {
+    const sp = me.box === 'special', list = C.manifest[sp ? 'special' : 'standard'];
+    const notes = { 'Grapefruit sparkling aperitif': 'Crack it open: bright, tart grapefruit with a bitter finish.' };
+    const carry = sp ? [['Cheese-less crackers', 'Every Body Eat'], ['Garlic and herb pretzels', 'Savor by Suzie']] : [['Garlic and herb pretzels', 'Savor by Suzie']];
+    const card = (n, m, note) => `<div class="boxitem"><div class="nm">${esc(n)}</div><div class="mk">${esc(m)}</div>${note ? `<div class="nt">${esc(note)}</div>` : ''}</div>`;
+    openOv(`<h2 style="margin-bottom:4px">Your ${sp ? 'allergy-friendly ' : ''}snack box</h2><p class="muted" style="margin:0 0 14px">No box in your lap? Here's what's inside.</p><div class="boxgrid">${[list.find(x => x.tagStop === 's1')].concat(list.filter(x => x.tagStop !== 's1')).map(x => card(x.name, x.maker, notes[x.name])).join('')}${carry.map(c => card(c[0], c[1], 'Save for landing')).join('')}</div><button class="primary" id="boxclose" style="margin-top:16px">Close</button>`);
+    $('boxclose').onclick = closeOv;
+  };
   $('logbtn').onclick = () => { live(); $('drawer').classList.add('on'); };
   $('logclose').onclick = () => $('drawer').classList.remove('on');
   function confetti() { const c = document.createElement('div'); c.className = 'confetti'; const cols = ['#6c33d8', '#fcd639', '#391590', '#cbb2f2', '#fff']; c.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * .8}s"></i>`).join(''); document.body.appendChild(c); setTimeout(() => c.remove(), 6500); }
