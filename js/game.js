@@ -25,8 +25,13 @@
   // ---------- audio ----------
   let actx = null;
   function beep(f, d, type) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.2, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) { } }
-  const chime = () => { beep(784, .35); setTimeout(() => beep(1046, .5), 160); };
-  const thunk = () => beep(95, .3, 'square');
+  const chime = () => { beep(784, .35, 'sine'); setTimeout(() => beep(1046, .5, 'sine'), 160); };
+  const woohoo = () => { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'sine'), i * 90)); setTimeout(() => beep(1568, .5, 'triangle'), 520); };
+  const thunk = () => beep(140, .12, 'sine');
+
+  let voice = null;
+  function playLeg(st) { const a = (window.AA_AUDIO || {})[st]; if (!a || !a.src) return; try { if (voice) voice.pause(); voice = new Audio(a.src); voice.play().catch(() => { }); } catch (e) { } }
+  const legMs = st => { const a = (window.AA_AUDIO || {})[st]; return ((a && a.sec) ? a.sec * 1000 + 3000 : SET.flightMs); };
 
   // ---------- state ----------
   const sync = await window.AA_SYNC();
@@ -49,6 +54,7 @@
   // ---------- helpers on row ----------
   const stage = () => (row && row.stage) || 'lobby';
   const flying = () => row && row.arriveAt && sync.now() < row.arriveAt && PLAY.includes(stage());
+  const atGate = () => row && PLAY.includes(stage()) && stage() !== 's1' && !row.arriveAt && !row.forced;
   const myRoles = st => { const p = row && row.players && row.players[sync.uid]; return (p && p.roles && p.roles[st]) || {}; };
   const players = () => Object.entries((row && row.players) || {}).map(([id, p]) => ({ id, ...p, on: p.online !== false && sync.now() - (p.seen || 0) < 70000 }));
   const hintsLeft = () => SET.hintBudget - ((row && row.hintsUsed) || 0);
@@ -58,8 +64,8 @@
     const st = stage(), ps = prev && prev.stage;
     if (ps && ps !== st) {
       const i = PLAY.indexOf(ps);
-      if (i >= 0 && i < 4 && row.tags && row.tags[ps] && !row.forced) showStamp(ps, row.tags[ps]);
-      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); chime(); confetti(); }
+      if (i >= 0 && i < 4 && row.tags && row.tags[ps] && !row.forced) woohoo();
+      if (st === 'landed') { closeOv(); $('toast').classList.remove('on'); woohoo(); confetti(); }
     }
     lastStage = st;
   }
@@ -77,7 +83,7 @@
         if (!cur || !['lobby', 's1', 's2', 's3', 's4'].includes(cur.stage || 'lobby')) return undefined;
         if (!cur.startedAt) cur.startedAt = sync.now();
         cur.stopsDone = Object.keys(cur.tags || {}).length; cur.forced = true;
-        cur.tags = Object.assign({}, game.tags, cur.tags || {}); cur.stage = 'fin'; cur.arriveAt = sync.now() + SET.flightMs; return cur;
+        cur.tags = Object.assign({}, game.tags, cur.tags || {}); cur.stage = 'fin'; cur.arriveAt = sync.now() + legMs('fin'); return cur;
       });
     }
   }
@@ -88,7 +94,7 @@
     $('clock').hidden = !started; $('calls').hidden = !started; $('logbtn').hidden = !started;
     if (started) { $('clock').textContent = 'Flight time ' + mmss(elapsed()); $('calls').textContent = 'Cockpit calls left: ' + Math.max(0, hintsLeft()); }
     const f = $('fno');
-    if (st === 'fin' && !flying()) { f.hidden = false; f.textContent = 'Flight ????-????'; f.classList.add('glitch'); }
+    if (st === 'fin' && !flying() && !atGate()) { f.hidden = false; f.textContent = 'Flight ????-????'; f.classList.add('glitch'); }
     else if (st === 'landed') { f.hidden = false; f.textContent = 'Flight ALGN-2027'; f.classList.remove('glitch'); }
     else { f.hidden = true; f.classList.remove('glitch'); }
     const tags = (row && row.tags) || {};
@@ -97,12 +103,12 @@
   setInterval(() => {
     if (row && row.startedAt && !row.finishedAt) $('clock').textContent = 'Flight time ' + mmss(elapsed());
     const pc = $('partyclock'); if (pc && game.endsAt) pc.textContent = mmss(game.endsAt - sync.now());
-    const fl = flying(); if (wasFlying !== null && fl !== wasFlying) { if (!fl) arrived(); render(true); } wasFlying = fl;
+    const fl = flying(); if (wasFlying !== null && fl !== wasFlying) { if (!fl) arrived(); else playLeg(stage()); render(true); } wasFlying = fl;
     const cd = $('landin'); if (cd && row && row.arriveAt) cd.textContent = Math.max(0, Math.ceil((row.arriveAt - sync.now()) / 1000));
   }, 400);
 
   function arrived() {
-    const st = stage(); const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
+    const st = stage(); if (atGate()) return; const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
     if (st === 'fin') { beep(220, .6, 'sawtooth'); return; }
     if (e.length) { toast(e[e.length - 1].text); chime(); }
   }
@@ -115,11 +121,12 @@
     if (!me.row || !me.name) { const k = 'join'; if (k !== lastKey || force) { lastKey = k; app.innerHTML = viewJoin(); bindJoin(); } return; }
     if (!row) return;
     const st = stage(), fl = flying();
-    const key = [st, fl, JSON.stringify(myRoles(st)), me.box].join('|');
+    const gate = atGate(), key = [st, fl, gate, JSON.stringify(myRoles(st)), me.box].join('|');
     if (key !== lastKey || force) {
       lastKey = key;
       if (st === 'lobby') { app.innerHTML = viewLobby(); bindLobby(); }
       else if (st === 'landed') app.innerHTML = viewLanded();
+      else if (gate) { app.innerHTML = viewStamp(); bindStamp(); }
       else if (fl) app.innerHTML = viewFlight();
       else { app.innerHTML = viewStop(st); bindStop(st); }
       window.scrollTo({ top: 0 });
@@ -130,50 +137,60 @@
   // Parts that change without a full re-render (who holds roles, hints, passengers)
   function live() {
     const st = stage();
-    const px = $('pax'); if (px) px.innerHTML = players().map(p => `<span class="chip ${p.id === sync.uid ? 'me' : ''}"><span class="${p.on ? '' : 'off'}">${esc(p.name)}</span>${p.box === 'special' ? ' · special meal' : ''}</span>`).join('');
+    const tn = $('tname'); if (tn && document.activeElement !== tn && row && (row.name || '') !== tn.value) tn.value = row.name || '';
+    const px = $('pax'); if (px) px.innerHTML = players().map(p => `<span class="chip ${p.id === sync.uid ? 'me' : ''}"><span class="${p.on ? '' : 'off'}">${esc(p.name)}</span>${p.box === 'special' ? ' · allergy friendly' : ''}</span>`).join('');
     document.querySelectorAll('[data-role]').forEach(b => {
       const r = b.dataset.role; const who = players().filter(p => p.roles && p.roles[st] && p.roles[st][r]).map(p => esc(p.name));
-      b.classList.toggle('on', !!myRoles(st)[r]); const w = b.querySelector('.who'); if (w) w.innerHTML = who.length ? who.join(', ') : 'Open';
+      const mine = !!myRoles(st)[r], taken = !mine && roleHolder(st, r);
+      b.classList.toggle('on', mine); b.classList.toggle('taken', !!taken); const w = b.querySelector('.who'); if (w) w.innerHTML = mine ? 'You' : taken ? esc(taken.name) : 'Open';
     });
     const hl = $('hintlist'); if (hl) { const n = (row.hints && row.hints[st]) || 0; hl.innerHTML = C.hints[st].slice(0, n).map(h => `<li>${esc(h)}</li>`).join(''); }
     const hb = $('hintbtn'); if (hb) { const n = (row.hints && row.hints[st]) || 0; const left = hintsLeft(); hb.disabled = false; hb.textContent = n >= C.hints[st].length ? 'No more hints here' : left <= 0 ? 'Hang in there, passengers' : `Call the cockpit (+2 min, ${left} left)`; }
     const ll = $('loglist'); if (ll) ll.innerHTML = logEntries().map(e => `<div class="entry"><div class="k">${e.kind === 'tower' ? 'Morristown tower' : 'Captain Allie'}</div>${esc(e.text)}${e.special ? `<div class="sp">${esc(e.special)}</div>` : ''}</div>`).reverse().join('');
   }
+  function roleHolder(st, r) { return players().find(p => p.id !== sync.uid && p.on && p.roles && p.roles[st] && p.roles[st][r]); }
+  function openRoles(st) { const held = {}; players().forEach(p => { if ((p.on || p.id === sync.uid) && p.roles && p.roles[st]) Object.keys(p.roles[st]).forEach(k => held[k] = 1); });
+    if (st === 's1') { const need = []; if (!held.a) need.push('Bartender A'); if (!held.b) need.push('Bartender B'); if (!held.p1) need.push('Pantry 1'); if (!held.p2 && !held.p23) need.push('Pantry 2'); if (!held.p3 && !held.p23) need.push('Pantry 3'); return need; }
+    if (st === 's2') return C.roles.s2.filter(r => !held[r.id]).map(r => r.name);
+    return []; }
   function logEntries() { const i = sIdx(stage()); return C.log.filter(e => sIdx(e.when) <= i && !(e.when === stage() && flying() && e.kind !== 'snack' && e.kind !== 'preflight')); }
 
   // ---------- views ----------
   function allie(text, special, glitch) { return `<div class="allie ${glitch ? 'glitchy' : ''}"><div class="av">${ART.logo(28, '#fff')}</div><div class="bub"><div class="who">Captain Allie</div>${esc(text)}${special ? `<div class="sp">${esc(special)}</div>` : ''}</div></div>`; }
 
   function viewJoin() {
-    const rows = Array.from({ length: SET.maxRows }, (_, i) => `<option value="${i + 1}" ${me.row == i + 1 ? 'selected' : ''}>Row ${i + 1}</option>`).join('');
+    const rows = `<option value="" ${me.row ? '' : 'selected'} disabled>Choose your room</option>` + Array.from({ length: SET.maxRows }, (_, i) => `<option value="${i + 1}" ${me.row == i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('');
     return `<div class="eyebrow">${ART.icon('bridge', 18)} Alignable holiday party</div>
 <h1 class="title">Your holiday flight is now boarding.</h1>
-<p class="lead">Check in with the row number of your breakout room. Your whole row flies together.</p>
+<p class="lead">Check in with the breakout room you were shuffled into. Everyone in your room flies together as one team.</p>
 <div class="pass"><div class="main"><div class="k">Boarding pass</div><div class="route-big">Brooklyn → Chicago → La Grange → Los Angeles → Morristown</div>
 <form class="form" id="joinf"><label>Passenger name<input id="jn" maxlength="24" value="${esc(me.name || '')}" placeholder="First name" autocomplete="given-name"></label>
-<div class="row2"><label>Your row<select id="jr">${rows}</select></label><div><div style="margin-bottom:4px">In-flight meal</div><div class="seg"><button type="button" data-box="standard" class="${me.box !== 'special' ? 'on' : ''}">Standard</button><button type="button" data-box="special" class="${me.box === 'special' ? 'on' : ''}">Special meal</button></div></div></div>
-<div class="muted" style="font-size:14px">Special meal = the nut-free vegan box.</div>
+<label>Your breakout room<select id="jr">${rows}</select></label>
+<div><div style="margin-bottom:4px;font-weight:600">In-flight meal (snack box)</div><div class="seg"><button type="button" data-box="standard" class="${me.box !== 'special' ? 'on' : ''}">Standard</button><button type="button" data-box="special" class="${me.box === 'special' ? 'on' : ''}">Allergy friendly</button></div></div>
 <button class="primary" type="submit">Check in</button><div class="msg bad" id="jmsg"></div></form></div>
-<div class="stub"><div class="k">Gate</div><div class="v" style="font-size:44px">B12</div><div class="k" style="margin-top:10px">Carry-on</div><div>Your holiday box, unopened</div><div class="k" style="margin-top:10px">Captain</div><div>Allie</div><div class="barcode"></div></div></div>`;
+<div class="stub"><div class="k">Gate</div><div class="v" style="font-size:44px">B12</div><div class="k" style="margin-top:10px">Carry-on</div><div>Your snack box, unopened</div><div class="k" style="margin-top:10px">Captain</div><div>Allie</div><div class="stubmark">${ART.logo(56, 'rgba(255,255,255,.9)')}</div></div></div>`;
   }
   function bindJoin() {
     let box = me.box || 'standard';
     document.querySelectorAll('[data-box]').forEach(b => b.onclick = () => { box = b.dataset.box; document.querySelectorAll('[data-box]').forEach(x => x.classList.toggle('on', x === b)); });
-    $('joinf').onsubmit = e => { e.preventDefault(); const n = $('jn').value.trim(); if (!n) { $('jmsg').textContent = 'Add your name first'; return; } me = { name: n, row: $('jr').value, box }; saveMe(); lastKey = ''; joinRow(); };
+    $('joinf').onsubmit = e => { e.preventDefault(); const n = $('jn').value.trim(); if (!n) { $('jmsg').textContent = 'Add your name first'; return; } if (!$('jr').value) { $('jmsg').textContent = 'Pick your breakout room'; return; } me = { name: n, row: $('jr').value, box }; saveMe(); lastKey = ''; joinRow(); };
     $('jn').oninput = () => $('jmsg').textContent = '';
   }
 
   function viewLobby() {
-    return `<div class="eyebrow">${ART.icon('bridge', 18)} Gate B12 · Row ${esc(me.row)}</div>
+    return `<div class="eyebrow">${ART.icon('bridge', 18)} Gate B12 · Team ${esc(me.row)}</div>
 <h1 class="title">Welcome aboard, ${esc(me.name)}.</h1>
-<p class="lead">Wait for your whole row, then board together. Captain Allie's welcome happens in the main room before breakouts.</p>
-<div class="grid2"><div class="panel"><h3>Passengers in row ${esc(me.row)}</h3><div class="pax" id="pax"></div>
-<p class="muted" style="margin-top:14px">Best with 4 to 6 passengers. Join from a laptop, not a phone.</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="primary" id="boardbtn">Everyone's here: board the plane</button><button id="switch">Change row or meal</button></div></div>
+<p class="lead">Wait for everyone in your breakout room to check in, pick a team name, then board together.</p>
+<div class="grid2"><div class="stack"><div class="panel"><h3>Name your crew</h3><div class="answer" style="margin-top:10px"><input id="tname" maxlength="28" placeholder="Team name" value="${esc(row.name || '')}" autocomplete="off"><button id="tsave">Save</button></div><div class="msg" id="tmsg"></div></div>
+<div class="panel"><h3>Passengers on Team ${esc(me.row)}</h3><div class="pax" id="pax"></div>
+<ul class="rules"><li>Cameras on, talk it out.</li><li>Each puzzle has roles. One person per role, and you only see your own piece.</li><li>No screen sharing. Describe what you see out loud.</li><li>Stuck? Call the cockpit for a hint. Each call adds 2 minutes.</li></ul>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="primary" id="boardbtn">Everyone's here: board the plane</button><button id="switch">Change room or meal</button></div></div></div>
 ${allie(C.log[0].text)}</div>`;
   }
   function bindLobby() {
-    $('boardbtn').onclick = () => sync.transact(rowPath(), cur => { if (!cur || (cur.stage && cur.stage !== 'lobby')) return undefined; cur.stage = 's1'; cur.startedAt = sync.now(); cur.arriveAt = sync.now() + SET.flightMs; return cur; });
+    $('boardbtn').onclick = () => sync.transact(rowPath(), cur => { if (!cur || (cur.stage && cur.stage !== 'lobby')) return undefined; cur.stage = 's1'; cur.startedAt = sync.now(); cur.arriveAt = sync.now() + legMs('s1'); return cur; });
+    const ts = () => { const v = $('tname').value.trim().slice(0, 28); sync.update(rowPath(), { name: v || null }); $('tmsg').className = 'msg ok'; $('tmsg').textContent = v ? 'Saved. Your whole team sees it.' : ''; };
+    $('tsave').onclick = ts; $('tname').addEventListener('keydown', e => { if (e.key === 'Enter') ts(); });
     $('switch').onclick = () => { me.row = null; saveMe(); if (unRow) unRow(); row = null; lastKey = ''; render(true); };
   }
 
@@ -189,8 +206,14 @@ ${ART.windowScene()}
 <div style="display:flex;justify-content:center">${allie(txt, st !== 's1' ? e.special : null)}</div></div>`;
   }
 
-  function cockpit(st) { return `<div class="cockpit"><button id="hintbtn"></button><span class="muted" style="font-size:14px">Your row shares ${SET.hintBudget} calls for the whole flight.</span><ol id="hintlist"></ol></div>`; }
-  function answerBox(st, ph) { return `<div class="panel" style="margin-top:16px"><label for="ans" style="font-weight:700">Row answer</label><div class="answer"><input id="ans" placeholder="${ph}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
+  function viewStamp() {
+    const st = stage(), prev = PLAY[PLAY.indexOf(st) - 1], s = stopOf(prev), t = (row.tags && row.tags[prev]) || '? · ?', [l, d] = t.split(' · '), next = stopOf(st);
+    return `<div class="stamped"><div class="stampbig">${ART.stamp(s.short, s.icon, true)}</div><div class="eyebrow" style="justify-content:center">Stop ${PLAY.indexOf(prev) + 1} complete</div><h1 class="title" style="text-align:center">Stamped in ${esc(s.short)}!</h1><p class="lead" style="text-align:center;margin:0 auto 10px">Souvenir luggage tag added to your bag. Hang on to it.</p><div class="tagbig">${ART.tag(l, d)}</div><button class="primary big" id="flygo">${st === 'fin' ? 'Begin final approach to Morristown' : 'Fly to ' + esc(next.short)}</button><p class="muted" style="text-align:center;font-size:14px">One tap takes the whole team.</p></div>`;
+  }
+  function bindStamp() { confetti(); $('flygo').onclick = () => sync.transact(rowPath(), cur => { if (!cur || cur.arriveAt || cur.stage !== stage()) return undefined; cur.arriveAt = sync.now() + legMs(cur.stage); return cur; }); }
+
+  function cockpit(st) { return `<div class="cockpit"><button id="hintbtn"></button><span class="muted" style="font-size:14px">Your team shares ${SET.hintBudget} calls for the whole flight.</span><ol id="hintlist"></ol></div>`; }
+  function answerBox(st, ph) { return `<div class="panel" style="margin-top:16px"><label for="ans" style="font-weight:700">Team answer</label><div class="answer"><input id="ans" placeholder="${ph}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
   function rolePicker(st, note) {
     return `<div class="roles">${C.roles[st].map(r => `<button class="role" data-role="${r.id}"><span>${r.name}</span><small>${r.blurb}</small><span class="who"></span></button>`).join('')}</div><p class="muted" style="margin:-6px 0 14px;font-size:14px">${note}</p>`;
   }
@@ -208,7 +231,7 @@ ${ART.windowScene()}
     const card = (t, lines) => `<div class="card"><h3>${t}</h3><div class="line">${lines}</div><div class="hand" style="margin-top:4px">A dash to start, a twist to finish.</div></div>`;
     const cards = (R.a ? card('Hella house bitters · card A', C.cardA.map(w => w.join('<br>')).join('<br><span style="display:block;height:16px"></span>')) : '') + (R.b ? card('Hella house bitters · card B', C.cardB.map(l => l.startsWith('Crack') ? `<em>${l}</em>` : l).join('<br>')) : '');
     return `${head('s1')}<p class="lead">Grab your drink. Each passenger takes a role and sees only their piece, so talk it out.</p>
-${rolePicker('s1', 'Tap one or more roles. Covering for a missing teammate? Pick theirs too.')}
+${rolePicker('s1', 'One person per role. Fewer than 6 of you? Someone takes two roles, or use Pantry 2 and 3. Tap your role again to give it up.')}
 ${any ? `<div class="grid2">${shelves ? `<div class="panel">${shelves}</div>` : ''}<div class="stack">${cards}</div></div>` : `<div class="pickrole">Pick your role above to see your piece of the puzzle.</div>`}
 ${answerBox('s1', 'Type what the recipe spells')}`;
   }
@@ -219,14 +242,14 @@ ${answerBox('s1', 'Type what the recipe spells')}`;
     const tickets = (R.ca ? tk('Conductor A ticket', C.ticketA) : '') + (R.cb ? tk('Conductor B ticket', C.ticketB) : '');
     const map = (R.n || R.s) ? `<div class="panel" style="padding:10px">${ART.transitMap(C.stations)}</div>` : '';
     return `${head('s2')}<p class="lead">PwP Treats provides job training for veterans and Chicagoans experiencing homelessness. Ride their line and note where each leg ends.</p>
-${rolePicker('s2', 'Map North and Map South each see half the map. Both can see the Green Line.')}
+${rolePicker('s2', 'One person per role. Fewer than 4 of you? Someone takes two. Map North and Map South each see half the map; both see the Green Line.')}
 ${any ? `<div class="grid2">${map || '<div></div>'}<div class="stack">${tickets}</div></div>` : `<div class="pickrole">Pick your role above to see your piece of the puzzle.</div>`}
 ${answerBox('s2', 'Type what the stations spell')}`;
   }
 
   function viewS3() {
     const items = ART.ITEMS.map((it, i) => `<button class="obj" data-i="${i}" aria-label="Pick up ${esc(it.name)}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:rotate(${it.r}deg)">${it.thumb}</button>`).join('');
-    return `${head('s3')}<p class="lead">Kay's praline recipe came from her Cherokee grandmother. Everyone sees the same table. Click anything to pick it up; some things have a back.</p>
+    return `${head('s3')}<p class="lead">Kay's praline recipe came from her Cherokee grandmother. Everyone sees the same table. Click anything to pick it up.</p>
 <div class="desk" id="desk"><div class="grain"></div>${items}</div>
 ${answerBox('s3', 'Two words')}`;
   }
@@ -245,10 +268,10 @@ ${answerBox('s3', 'Two words')}`;
     const glitch = C.log.find(e => e.kind === 'glitch'), tower = C.log.find(e => e.kind === 'tower');
     return `<div class="eyebrow">${ART.icon('pretzel', 18)} Final approach · Morristown, NJ · Savor by Suzie</div><h1 class="title">Cargo check</h1>
 <div class="stack" style="margin-bottom:18px">${allie(glitch.text, null, true)}<div class="allie"><div class="av" style="background:var(--night)">${ART.icon('train', 26)}</div><div class="bub"><div class="who">Morristown tower</div>${esc(tower.text.replace(/^Morristown tower: /, ''))}</div></div></div>
-<div class="panel"><h3 style="margin-bottom:6px">Your ${box === 'special' ? 'special meal' : ''} cargo</h3><p class="muted" style="margin:0 0 12px">Drag each crate into the hold, or tap a crate then tap a slot.</p>
+<div class="panel"><h3 style="margin-bottom:6px">Your ${box === 'special' ? 'allergy-friendly ' : ''}cargo</h3><p class="muted" style="margin:0 0 12px">Drag each crate into the hold, or tap a crate then tap a slot.</p>
 <div class="hold" id="hold">${[1, 2, 3, 4].map(n => `<div class="slot" data-slot="${n - 1}"><span class="sl">Loads ${['first', 'second', 'third', 'fourth'][n - 1]}</span></div>`).join('')}</div>
 <div class="dock" id="dock" style="margin-top:12px"></div>
-<div id="readout" class="muted" style="margin-top:10px;font-weight:700"></div></div>
+</div>
 <div class="panel" style="margin-top:16px"><div class="confirm"><label for="ans">Confirm flight</label><input id="ans" placeholder="____-____" maxlength="10" autocomplete="off"><button class="primary" id="submit">Request landing</button></div><div class="msg" id="amsg"></div>${cockpit('fin')}</div>`;
   }
 
@@ -256,7 +279,7 @@ ${answerBox('s3', 'Two words')}`;
     const t = mmss(elapsed()), land = C.log.find(e => e.kind === 'landing');
     return `<div class="landed"><div class="eyebrow">Landed · Morristown, NJ</div><div class="bignum">ALGN-2027</div>
 <h1 class="title">Cleared to land. Happy 2027!</h1>${allie(land.text)}
-<div class="panel" style="display:flex;gap:28px;justify-content:center;flex-wrap:wrap"><div><div class="muted">Flight time</div><div class="bignum" style="font-size:36px">${t}</div></div><div><div class="muted">Cockpit calls</div><div class="bignum" style="font-size:36px">${(row.hintsUsed || 0)}</div></div><div><div class="muted">Row</div><div class="bignum" style="font-size:36px">${esc(me.row)}</div></div></div>
+<div class="panel" style="display:flex;gap:28px;justify-content:center;flex-wrap:wrap"><div><div class="muted">Flight time</div><div class="bignum" style="font-size:36px">${t}</div></div><div><div class="muted">Cockpit calls</div><div class="bignum" style="font-size:36px">${(row.hintsUsed || 0)}</div></div><div><div class="muted">Team</div><div class="bignum" style="font-size:36px">${esc(row.name || me.row)}</div></div></div>
 <p class="lead" style="text-align:center">Open your pretzels and head back to the main room for the leaderboard.</p></div>`;
   }
   function viewEnded() {
@@ -266,7 +289,7 @@ ${answerBox('s3', 'Two words')}`;
   // ---------- binding ----------
   function bindStop(st) {
     document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
-      const R = Object.assign({}, myRoles(st)); if (R[b.dataset.role]) delete R[b.dataset.role]; else R[b.dataset.role] = true;
+      const R = Object.assign({}, myRoles(st)); if (R[b.dataset.role]) delete R[b.dataset.role]; else { const h = roleHolder(st, b.dataset.role); if (h) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 220); return; } R[b.dataset.role] = true; }
       sync.update(rowPath() + '/players/' + sync.uid, { ['roles/' + st]: Object.keys(R).length ? R : null });
     });
     const hb = $('hintbtn'); if (hb) hb.onclick = () => {
@@ -287,14 +310,16 @@ ${answerBox('s3', 'Two words')}`;
   async function submit(st) {
     const a = $('ans'), m = $('amsg'); m.className = 'msg';
     if (!a.value.trim() || (st === 's4' && !$('ans2').value.trim())) { m.className = 'msg bad'; m.textContent = 'Enter an answer first'; return; }
+    const need = openRoles(st);
+    if (need.length && !a.dataset.warned) { a.dataset.warned = 1; m.className = 'msg bad'; m.textContent = 'Heads up: nobody has claimed ' + need.join(', ') + ' yet. Press Submit again to send anyway.'; return; }
     let ok;
     if (st === 's4') ok = (await check('s4a', a.value)) && (await check('s4b', $('ans2').value));
     else ok = await check(st, a.value);
-    if (!ok) { m.className = 'msg bad'; m.textContent = st === 's4' ? "Something's off. Check both answers." : st === 'fin' ? 'Tower: "Negative. That flight is not on our board."' : 'Not quite. Keep at it.'; beep(110, .25, 'square'); return; }
+    if (!ok) { m.className = 'msg bad'; m.textContent = st === 's4' ? "Something's off. Check both answers." : st === 'fin' ? 'Tower: "Negative. That flight is not on our board."' : 'Not quite. Keep at it.'; beep(196, .18, 'sine'); setTimeout(() => beep(165, .25, 'sine'), 140); return; }
     m.className = 'msg ok'; m.textContent = 'Correct!';
     if (st === 'fin') { await sync.transact(rowPath(), cur => { if (!cur || cur.stage !== 'fin') return undefined; cur.stage = 'landed'; cur.finishedAt = sync.now(); return cur; }); return; }
     const tagTxt = await decodeTag(st, a.value), next = PLAY[PLAY.indexOf(st) + 1];
-    await sync.transact(rowPath(), cur => { if (!cur || cur.stage !== st) return undefined; cur.tags = cur.tags || {}; cur.tags[st] = tagTxt; cur.solved = cur.solved || {}; cur.solved[st] = sync.now(); cur.stage = next; cur.arriveAt = sync.now() + SET.flightMs; return cur; });
+    await sync.transact(rowPath(), cur => { if (!cur || cur.stage !== st) return undefined; cur.tags = cur.tags || {}; cur.tags[st] = tagTxt; cur.solved = cur.solved || {}; cur.solved[st] = sync.now(); cur.stage = next; cur.arriveAt = null; return cur; });
   }
 
   // ---------- Stop 3: pick up and flip ----------
@@ -319,7 +344,6 @@ ${answerBox('s3', 'Two words')}`;
       document.querySelectorAll('#hold .slot').forEach((s, n) => { const c = crateOrder.slots[n]; s.innerHTML = `<span class="sl">Loads ${['first', 'second', 'third', 'fourth'][n]}</span>${c !== null ? crate(c) : ''}`; });
       $('dock').innerHTML = list.map((_, i) => crateOrder.slots.includes(i) ? '' : crate(i)).join('') + carry.map(c => `<div class="crate carry"><div class="nm">Carry-on</div><div class="mk">${esc(c)}</div><div class="mk" style="margin-top:6px">Save for landing</div></div>`).join('');
       const filled = crateOrder.slots.every(x => x !== null);
-      $('readout').textContent = filled ? 'Tags in loading order: ' + crateOrder.slots.map(i => (tags[list[i].tagStop] || '? · ?').split(' · ')[0]).join(' ') + '  /  ' + crateOrder.slots.map(i => (tags[list[i].tagStop] || '? · ?').split(' · ')[1]).join(' ') : '';
       document.querySelectorAll('.crate[data-c]').forEach(el => { el.onpointerdown = e => startDrag(e, +el.dataset.c, el); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { sel = +el.dataset.c; el.style.outline = '3px solid var(--yellow)'; } }; });
     }
     function place(ci, slot) { const old = crateOrder.slots.indexOf(ci); if (old >= 0) crateOrder.slots[old] = null; if (slot !== null) { const prev = crateOrder.slots[slot]; crateOrder.slots[slot] = ci; if (prev !== null && old >= 0) crateOrder.slots[old] = prev; } thunk(); draw(); }

@@ -42,22 +42,22 @@
     if (pass && !tags) return;
     const list = ranked();
     if (big) {
-      const html = `<div class="big"><div class="eyebrow">Alignable Air · Flight ${game.phase === 'ended' ? 'ALGN-2027' : '????-????'}</div><h1 class="title">Arrivals board</h1><ol class="board">${list.map(x => `<li><span>Row ${esc(x.id)}${x.r.name ? ' · ' + esc(x.r.name) : ''}</span><span class="muted" style="font-size:.7em">${x.done ? 'Landed' : x.stops + ' of 5 stops'}</span><span class="t">${mmss(x.t)}</span></li>`).join('')}</ol></div>`;
+      const html = `<div class="big"><div class="eyebrow">Alignable Air · Flight ${game.phase === 'ended' ? 'ALGN-2027' : '????-????'}</div><h1 class="title">Arrivals board</h1><ol class="board">${list.map(x => `<li><span>${x.r.name ? esc(x.r.name) : 'Team ' + esc(x.id)}</span><span class="muted" style="font-size:.7em">${x.done ? 'Landed' : x.stops + ' of 5 stops'}</span><span class="t">${mmss(x.t)}</span></li>`).join('')}</ol></div>`;
       if (html !== lastHtml) { lastHtml = html; $('app').innerHTML = html; } return;
     }
     const allRows = Object.entries(rows).sort((a, b) => +a[0] - +b[0]);
     const rowsHtml = allRows.map(([id, r]) => {
       const pax = Object.values(r.players || {}), on = pax.filter(p => p.online !== false && sync.now() - (p.seen || 0) < 70000).length;
       const i = r.stage === 'landed' ? 5 : PLAY.indexOf(r.stage);
-      return `<tr><td><b>Row ${esc(id)}</b></td><td>${on}/${pax.length}<div class="muted" style="font-size:12px">${pax.map(p => esc(p.name)).join(', ')}</div></td><td><div class="prog">${PLAY.map((s, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}" title="${s}"></i>`).join('')}</div><div class="muted" style="font-size:12px">${esc(r.stage || 'lobby')}${r.forced ? ' (sent to finale)' : ''}</div></td><td class="num">${r.hintsUsed || 0}</td><td class="num">${r.startedAt ? mmss(elapsed(r)) : '–'}</td><td><button data-reset="${esc(id)}">Reset</button></td></tr>`;
+      return `<tr><td><b>Team ${esc(id)}</b>${r.name ? `<div class="muted" style="font-size:12px">${esc(r.name)}</div>` : ''}</td><td>${on}/${pax.length}<div class="muted" style="font-size:12px">${pax.map(p => esc(p.name)).join(', ')}</div></td><td><div class="prog">${PLAY.map((s, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}" title="${s}"></i>`).join('')}</div><div class="muted" style="font-size:12px">${esc(r.stage || 'lobby')}${r.forced ? ' (sent to finale)' : ''}</div></td><td class="num">${r.hintsUsed || 0}</td><td class="num">${r.startedAt ? mmss(elapsed(r)) : '–'}</td><td><button data-reset="${esc(id)}">Reset</button></td></tr>`;
     }).join('');
-    const html = `<div class="hgrid"><div class="panel"><h2 style="margin-bottom:8px">Rows</h2>${allRows.length ? `<table><thead><tr><th>Row</th><th>Online</th><th>Progress</th><th>Calls</th><th>Time</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>` : '<p class="muted">No rows have checked in yet.</p>'}</div>
+    const html = `<div class="hgrid"><div class="panel"><h2 style="margin-bottom:8px">Teams</h2>${allRows.length ? `<table><thead><tr><th>Team</th><th>Online</th><th>Progress</th><th>Calls</th><th>Time</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>` : '<p class="muted">No teams have checked in yet.</p>'}</div>
 <div class="stack"><div class="panel ctl"><h3>Announcements</h3><div class="r"><input id="bt" placeholder="Banner message to every passenger" value="${esc(game.banner || '')}"><button id="bset" class="primary">Show</button><button id="bclr">Clear</button></div>
 <h3 style="margin-top:8px">Party clock</h3><div class="r"><input id="cm" type="number" min="1" max="90" value="40" style="max-width:110px"><button id="cset" class="primary">Start countdown</button><button id="cclr">Stop</button></div>${game.endsAt ? `<div class="muted">Time left: <b>${mmss(game.endsAt - sync.now())}</b></div>` : ''}
-<h3 style="margin-top:8px">Flow</h3><div class="r"><button id="tofin">Send every row to the finale</button><button id="endg">End the game</button></div>
-${game.phase === 'finale' ? '<div class="warn">All rows have been sent to the finale. Rows that hadn\'t finished keep their stop count for the leaderboard.</div>' : ''}${game.phase === 'ended' ? '<div class="warn">Game ended. Passengers see the thank-you screen.</div>' : ''}
+<h3 style="margin-top:8px">Flow</h3><div class="r"><button id="tofin">Send every team to the finale</button><button id="endg">End the game</button></div>
+${game.phase === 'finale' ? '<div class="warn">All teams have been sent to the finale. Teams that hadn\'t finished keep their stop count for the leaderboard.</div>' : ''}${game.phase === 'ended' ? '<div class="warn">Game ended. Passengers see the thank-you screen.</div>' : ''}
 <div class="r"><button id="reopen">Reopen the game</button></div></div>
-<div class="panel"><h3>Leaderboard</h3><ol class="board" style="padding:0;margin:10px 0 0">${list.slice(0, 12).map(x => `<li style="font-size:16px;padding:10px 14px"><span>Row ${esc(x.id)}</span><span class="muted" style="font-size:13px">${x.done ? 'Landed' : x.stops + ' of 5'}</span><span class="t">${mmss(x.t)}</span></li>`).join('')}</ol></div></div></div>`;
+<div class="panel"><h3>Leaderboard</h3><ol class="board" style="padding:0;margin:10px 0 0">${list.slice(0, 12).map(x => `<li style="font-size:16px;padding:10px 14px"><span>${x.r.name ? esc(x.r.name) : 'Team ' + esc(x.id)}</span><span class="muted" style="font-size:13px">${x.done ? 'Landed' : x.stops + ' of 5'}</span><span class="t">${mmss(x.t)}</span></li>`).join('')}</ol></div></div></div>`;
     const active = document.activeElement && document.activeElement.id;
     if (html !== lastHtml && !['bt', 'cm'].includes(active)) { lastHtml = html; $('app').innerHTML = html; bind(); }
   }
@@ -71,9 +71,9 @@ ${game.phase === 'finale' ? '<div class="warn">All rows have been sent to the fi
     $('bclr').onclick = () => setGame({ banner: null });
     $('cset').onclick = () => { const m = Math.max(1, Math.min(90, +$('cm').value || 40)); setGame({ endsAt: sync.now() + m * 60000 }); };
     $('cclr').onclick = () => setGame({ endsAt: null });
-    $('tofin').onclick = () => confirmBox('Send every row that hasn\'t reached it to the finale now?', () => setGame({ phase: 'finale', tags }));
+    $('tofin').onclick = () => confirmBox('Send every team that hasn\'t reached it to the finale now?', () => setGame({ phase: 'finale', tags }));
     $('endg').onclick = () => confirmBox('End the game for everyone?', () => setGame({ phase: 'ended' }));
     $('reopen').onclick = () => setGame({ phase: null, tags: null });
-    document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmBox(`Reset row ${b.dataset.reset}? Their progress goes back to the gate.`, () => sync.update('rows', { [b.dataset.reset]: null })));
+    document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmBox(`Reset Team ${b.dataset.reset}? Their progress goes back to the gate.`, () => sync.update('rows', { [b.dataset.reset]: null })));
   }
 })();

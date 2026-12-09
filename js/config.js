@@ -14,9 +14,18 @@ window.AA_FIREBASE = {
 window.AA_SETTINGS = {
   hintBudget: 4,          // calls to the cockpit per row, whole game
   hintPenaltySec: 120,    // each call adds 2 minutes
-  flightMs: 9000,         // length of each flight animation between stops
+  flightMs: 20000,        // length of each flight animation between stops
   maxRows: 12
 };
 
 // Testing aid: add ?fast to the URL for short flights.
 if (/[?&]fast\b/.test(location.search)) window.AA_SETTINGS.flightMs = 1500;
+
+// Hanna's recorded announcements, played on each player's laptop when a flight leg starts.
+// Add a file to /audio and its length in seconds; the flight lasts the recording plus 3 seconds.
+// Legs: s1 = takeoff to Brooklyn, s2 = to Chicago, s3 = to La Grange, s4 = to LA, fin = final approach.
+window.AA_AUDIO = {
+  // s1: { src: 'audio/s1.mp3', sec: 25 },
+};
+// ?local runs without Firebase (single-browser test mode).
+if (/[?&]local\b/.test(location.search)) window.AA_FIREBASE = null;
