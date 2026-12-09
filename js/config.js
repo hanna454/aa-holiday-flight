@@ -14,7 +14,7 @@ window.AA_FIREBASE = {
 window.AA_SETTINGS = {
   hintBudget: 4,          // calls to the cockpit per row, whole game
   hintPenaltySec: 120,    // each call adds 2 minutes
-  flightMs: 20000,        // length of each flight animation between stops
+  flightMs: 20000, lobbySec: 120,        // length of each flight animation between stops
   maxRows: 12
 };
 

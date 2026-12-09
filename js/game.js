@@ -50,6 +50,7 @@
   async function heartbeat() {
     if (!me.row) return;
     await sync.update(rowPath() + '/players/' + sync.uid, { name: me.name, box: me.box, seen: sync.now(), online: true });
+    if (row && !row.lobbyAt && (!row.stage || row.stage === 'lobby')) sync.transact(rowPath(), cur => { if (!cur || cur.lobbyAt || (cur.stage && cur.stage !== 'lobby')) return undefined; cur.lobbyAt = sync.now(); return cur; });
   }
 
   // ---------- helpers on row ----------
@@ -105,6 +106,7 @@
     if (row && row.startedAt && !row.finishedAt) $('clock').textContent = 'Flight time ' + mmss(elapsed());
     const pc = $('partyclock'); if (pc && game.endsAt) pc.textContent = mmss(game.endsAt - sync.now());
     const fl = flying(); if (wasFlying !== null && fl !== wasFlying) { if (!fl) arrived(); else playLeg(stage()); render(true); } wasFlying = fl;
+    if (row && stage() === 'lobby' && row.lobbyAt) { const left = row.lobbyAt + SET.lobbySec * 1000 - sync.now(), lc = $('lobbyclock'); if (lc) lc.textContent = left > 0 ? Math.floor(left / 60000) + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0') : 'now'; if (left <= 0) board(); }
     const cd = $('landin'); if (cd && row && row.arriveAt) cd.textContent = Math.max(0, Math.ceil((row.arriveAt - sync.now()) / 1000));
   }, 400);
 
@@ -181,15 +183,17 @@
   function viewLobby() {
     return `<div class="eyebrow">${ART.icon('bridge', 18)} Gate B12 · Team ${esc(me.row)}</div>
 <h1 class="title">Welcome aboard, ${esc(me.name)}.</h1>
-<p class="lead">Wait for everyone on your team to check in, pick a team name, then board together.</p>
+<p class="lead">Wait for everyone on your team to check in, pick a team name, then board together. Doors close in <b id="lobbyclock">2:00</b>.</p>
 <div class="grid2"><div class="stack"><div class="panel"><h3>Name your crew</h3><div class="answer" style="margin-top:10px"><input id="tname" maxlength="28" placeholder="Team name" value="${esc(row.name || '')}" autocomplete="off"><button id="tsave">Save</button></div><div class="msg" id="tmsg"></div></div>
 <div class="panel"><h3>Passengers on Team ${esc(me.row)}</h3><div class="pax" id="pax"></div>
 <ul class="rules"><li>Cameras on, talk it out.</li><li>Each puzzle has roles. One person per role, and you only see your own piece.</li><li>No screen sharing. Describe what you see out loud.</li><li>Stuck? Call the cockpit for a hint. Each call adds 2 minutes.</li></ul>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="primary" id="boardbtn">Everyone's here: board the plane</button><button id="switch">Change team or meal</button></div></div></div>
 ${allie(C.log[0].text)}</div>`;
   }
+  let boarding = false;
+  function board() { if (boarding) return; boarding = true; sync.transact(rowPath(), cur => { if (!cur || (cur.stage && cur.stage !== 'lobby')) return undefined; cur.stage = 's1'; cur.startedAt = sync.now(); cur.arriveAt = sync.now() + legMs('s1'); return cur; }).finally(() => setTimeout(() => boarding = false, 2000)); }
   function bindLobby() {
-    $('boardbtn').onclick = () => sync.transact(rowPath(), cur => { if (!cur || (cur.stage && cur.stage !== 'lobby')) return undefined; cur.stage = 's1'; cur.startedAt = sync.now(); cur.arriveAt = sync.now() + legMs('s1'); return cur; });
+    $('boardbtn').onclick = board;
     const ts = () => { const v = $('tname').value.trim().slice(0, 28); sync.update(rowPath(), { name: v || null }); $('tmsg').className = 'msg ok'; $('tmsg').textContent = v ? 'Saved. Your whole team sees it.' : ''; };
     $('tsave').onclick = ts; $('tname').addEventListener('keydown', e => { if (e.key === 'Enter') ts(); });
     $('switch').onclick = () => { me.row = null; saveMe(); if (unRow) unRow(); row = null; lastKey = ''; render(true); };
