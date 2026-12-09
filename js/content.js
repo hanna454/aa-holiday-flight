@@ -20,7 +20,7 @@ window.AA_CONTENT = {
     { when: 's4', kind: 'arrive', text: "Welcome to Huntington Park, home of La Monarca's very first bakery." },
     { when: 'fin', kind: 'snack', text: "That's your last souvenir tag. Please save your pretzels for landing. We're beginning our final approach into Morristown." },
     { when: 'fin', kind: 'glitch', text: "Folks, this is your captain. We've got a small situation. The airport's system just went down, which, as you may have heard, has been going around lately, and it wiped our flight number. Tower can't clear an unknown flight to land, so I'm going to need your help. Grab your cargo, wrappers and all." },
-    { when: 'fin', kind: 'tower', text: 'Morristown tower: "Standard procedure: heaviest cargo loads first. Load your hold, read me your tags in loading order, and confirm your flight."' },
+    { when: 'fin', kind: 'tower', text: 'Morristown tower: "Standard procedure: heaviest cargo loads first. Load your hold, close the cargo doors, then read me the backs of your tags in loading order to confirm your flight."' },
     { when: 'landed', kind: 'landing', text: "Tower confirms: Flight ALGN-2027, cleared to land. Welcome home, passengers, and happy 2027. Now open those pretzels. Savor by Suzie says a pretzel is a symbol of love and good luck, and I can't think of a better way to start a new year. Thanks for flying with me." }
   ],
 
@@ -85,6 +85,6 @@ window.AA_CONTENT = {
     s2: ['Conductors read one leg at a time. Map holders call out the letter where it ends.', 'Count stops after you board, not the station you are standing on.', 'Ticket A spells SAFE.'],
     s3: ['The grandkids played tic-tac-toe more than once. Check everything on the table, front and back.', 'Who measures in fifths? Those numbers are not really measurements.', 'The bottom number is a button on the phone. The top number tells you which letter on it.'],
     s4: ['Rough-coated twins are burlap sacks. Look up.', 'Back wall, above the pastry cases.', 'Riddle II is a drinking chocolate. Riddle III hangs near the cases.'],
-    fin: ['Your souvenir tags match your crates.', 'Ate the evidence? Allie mentioned something about every snack she served. Check the flight log.', 'Heaviest first, then read the letters, then the numbers.']
+    fin: ['Each crate is one of the snacks you were served. Load them by weight.', 'Ate the evidence? Allie mentioned something about every snack she served. Check the flight log.', 'Doors closed? Read the letters across the tag backs, then the numbers.']
   }
 };

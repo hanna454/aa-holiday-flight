@@ -37,6 +37,7 @@
   const sync = await window.AA_SYNC();
   let me = {}; try { me = JSON.parse(sessionStorage.getItem('aa-me')) || {}; } catch (e) { }
   const saveMe = () => { try { sessionStorage.setItem('aa-me', JSON.stringify(me)); } catch (e) { } };
+  let lockUntil = 0;
   let row = null, game = {}, unRow = null, lastKey = '', lastStage = null, wasFlying = null, crateOrder = null, deskFlip = null;
   const rowPath = () => 'rows/' + me.row;
 
@@ -98,7 +99,7 @@
     else if (st === 'landed') { f.hidden = false; f.textContent = 'Flight ALGN-2027'; f.classList.remove('glitch'); }
     else { f.hidden = true; f.classList.remove('glitch'); }
     const tags = (row && row.tags) || {};
-    $('bartags').innerHTML = ['s1', 's2', 's3', 's4'].filter(s => tags[s]).map(s => { const [l, d] = tags[s].split(' · '); return `<span class="mini" title="Souvenir tag from ${stopOf(s).short}">${ART.tag(l, d)}</span>`; }).join('');
+    $('bartags').innerHTML = ['s1', 's2', 's3', 's4'].filter(s => tags[s]).map(s => `<span class="mini" title="Souvenir tag from ${stopOf(s).short}">${ART.tagFront(stopOf(s).short, stopOf(s).icon)}</span>`).join('');
   }
   setInterval(() => {
     if (row && row.startedAt && !row.finishedAt) $('clock').textContent = 'Flight time ' + mmss(elapsed());
@@ -109,7 +110,7 @@
 
   function arrived() {
     const st = stage(); if (atGate()) return; const e = C.log.filter(x => x.when === st && (x.kind === 'arrive' || x.kind === 'glitch'));
-    if (st === 'fin') { beep(220, .6, 'sawtooth'); return; }
+    if (st === 'fin') { $('toast').classList.remove('on'); beep(330, .3, 'triangle'); setTimeout(() => beep(262, .4, 'triangle'), 220); return; }
     if (e.length) { toast(e[e.length - 1].text); chime(); }
   }
 
@@ -121,7 +122,7 @@
     if (!me.row || !me.name) { const k = 'join'; if (k !== lastKey || force) { lastKey = k; app.innerHTML = viewJoin(); bindJoin(); } return; }
     if (!row) return;
     const st = stage(), fl = flying();
-    const gate = atGate(), key = [st, fl, gate, JSON.stringify(myRoles(st)), me.box].join('|');
+    const gate = atGate(), key = [st, fl, gate, !!(row && row.holdOk), JSON.stringify(myRoles(st)), me.box].join('|');
     if (key !== lastKey || force) {
       lastKey = key;
       if (st === 'lobby') { app.innerHTML = viewLobby(); bindLobby(); }
@@ -209,7 +210,7 @@ ${ART.windowScene()}
 
   function viewStamp() {
     const st = stage(), prev = PLAY[PLAY.indexOf(st) - 1], s = stopOf(prev), t = (row.tags && row.tags[prev]) || '? · ?', [l, d] = t.split(' · '), next = stopOf(st);
-    return `<div class="stamped"><div class="stampbig">${ART.stamp(s.short, s.icon, true)}</div><div class="eyebrow" style="justify-content:center">Stop ${PLAY.indexOf(prev) + 1} complete</div><h1 class="title" style="text-align:center">Stamped in ${esc(s.short)}!</h1><p class="lead" style="text-align:center;margin:0 auto 10px">Souvenir luggage tag added to your bag. Hang on to it.</p><div class="tagbig">${ART.tag(l, d)}</div><button class="primary big" id="flygo">${st === 'fin' ? 'Begin final approach to Morristown' : 'Fly to ' + esc(next.short)}</button><p class="muted" style="text-align:center;font-size:14px">One tap takes the whole team.</p></div>`;
+    return `<div class="stamped"><div class="stampbig">${ART.stamp(s.short, s.icon, true)}</div><div class="eyebrow" style="justify-content:center">Stop ${PLAY.indexOf(prev) + 1} complete</div><h1 class="title" style="text-align:center">Stamped in ${esc(s.short)}!</h1><p class="lead" style="text-align:center;margin:0 auto 10px">Souvenir luggage tag added to your bag. Hang on to it.</p><div class="tagbig">${ART.tagFront(s.short, s.icon)}</div><button class="primary big" id="flygo">${st === 'fin' ? 'Begin final approach to Morristown' : 'Fly to ' + esc(next.short)}</button><p class="muted" style="text-align:center;font-size:14px">One tap takes the whole team.</p></div>`;
   }
   function bindStamp() { confetti(); $('flygo').onclick = () => sync.transact(rowPath(), cur => { if (!cur || cur.arriveAt || cur.stage !== stage()) return undefined; cur.arriveAt = sync.now() + legMs(cur.stage); return cur; }); }
 
@@ -272,6 +273,7 @@ ${answerBox('s3', 'Two words')}`;
 <div class="panel"><h3 style="margin-bottom:6px">Your ${box === 'special' ? 'allergy-friendly ' : ''}cargo</h3><p class="muted" style="margin:0 0 12px">Drag each crate into the hold, or tap a crate then tap a slot.</p>
 <div class="hold" id="hold">${[1, 2, 3, 4].map(n => `<div class="slot" data-slot="${n - 1}"><span class="sl">Loads ${['first', 'second', 'third', 'fourth'][n - 1]}</span></div>`).join('')}</div>
 <div class="dock" id="dock" style="margin-top:12px"></div>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px"><button class="primary" id="doors">Close the cargo doors</button><div class="msg" id="holdmsg" style="margin:0"></div></div>
 </div>
 <div class="panel" style="margin-top:16px"><div class="confirm"><label for="ans">Confirm flight</label><input id="ans" placeholder="____-____" maxlength="10" autocomplete="off"><button class="primary" id="submit">Request landing</button></div><div class="msg" id="amsg"></div>${cockpit('fin')}</div>`;
   }
@@ -313,6 +315,7 @@ ${answerBox('s3', 'Two words')}`;
     if (!a.value.trim() || (st === 's4' && !$('ans2').value.trim())) { m.className = 'msg bad'; m.textContent = 'Enter an answer first'; return; }
     const need = openRoles(st);
     if (need.length && !a.dataset.warned) { a.dataset.warned = 1; m.className = 'msg bad'; m.textContent = 'Heads up: nobody has claimed ' + need.join(', ') + ' yet. Press Submit again to send anyway.'; return; }
+    if (st === 'fin' && !(row && row.holdOk)) { m.className = 'msg bad'; m.textContent = 'Tower: "Load your hold and close the cargo doors first."'; return; }
     let ok;
     if (st === 's4') ok = (await check('s4a', a.value)) && (await check('s4b', $('ans2').value));
     else ok = await check(st, a.value);
@@ -338,13 +341,17 @@ ${answerBox('s3', 'Two words')}`;
   function bindCargo() {
     const box = me.box === 'special' ? 'special' : 'standard', list = C.manifest[box], tags = (row && row.tags) || {};
     if (!crateOrder || crateOrder.box !== box) crateOrder = { box, slots: [null, null, null, null] };
-    const crate = i => { const c = list[i], t = tags[c.tagStop]; const [l, d] = t ? t.split(' · ') : ['?', '?']; return `<div class="crate" data-c="${i}" tabindex="0" role="button" aria-label="Crate: ${esc(c.name)}"><div class="nm">${esc(c.name)}</div><div class="mk">${esc(c.maker)}</div><div class="tg">${ART.tag(l, d)}</div></div>`; };
+    const crate = i => { const c = list[i], t = tags[c.tagStop], s = stopOf(c.tagStop); const [l, d] = t ? t.split(' · ') : ['?', '?']; const open = row && row.holdOk; return `<div class="crate${open ? ' sealed' : ''}" data-c="${i}" tabindex="0" role="button" aria-label="Crate: ${esc(c.name)}"><div class="nm">${esc(c.name)}</div><div class="mk">${esc(c.maker)}</div><div class="tg flip"><div class="f">${ART.tagFront(s.short, s.icon)}</div><div class="b">${ART.tag(l, d)}</div></div></div>`; };
     const carry = box === 'special' ? ['Cheese-less crackers · Every Body Eat', 'Garlic and herb pretzels · Savor by Suzie'] : ['Garlic and herb pretzels · Savor by Suzie'];
     let sel = null;
+    const RIGHT = ['s1', 's4', 's2', 's3'];
+    if (row && row.holdOk) crateOrder.slots = RIGHT.map(t => list.findIndex(x => x.tagStop === t));
     function draw() {
       document.querySelectorAll('#hold .slot').forEach((s, n) => { const c = crateOrder.slots[n]; s.innerHTML = `<span class="sl">Loads ${['first', 'second', 'third', 'fourth'][n]}</span>${c !== null ? crate(c) : ''}`; });
       $('dock').innerHTML = list.map((_, i) => crateOrder.slots.includes(i) ? '' : crate(i)).join('') + carry.map(c => `<div class="crate carry"><div class="nm">Carry-on</div><div class="mk">${esc(c)}</div><div class="mk" style="margin-top:6px">Save for landing</div></div>`).join('');
-      const filled = crateOrder.slots.every(x => x !== null);
+      const dc = $('doors'), filled = crateOrder.slots.every(x => x !== null);
+      if (dc) { dc.hidden = !!(row && row.holdOk); dc.disabled = !filled || Date.now() < lockUntil; }
+      if (row && row.holdOk) { setTimeout(() => document.querySelectorAll('.tg.flip').forEach((t, k) => setTimeout(() => t.classList.add('over'), k * 250)), 300); $('holdmsg').className = 'msg ok'; $('holdmsg').textContent = 'Cargo doors closed. Tower: "Read me the backs of your tags, in loading order."'; return; }
       document.querySelectorAll('.crate[data-c]').forEach(el => { el.onpointerdown = e => startDrag(e, +el.dataset.c, el); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { sel = +el.dataset.c; el.style.outline = '3px solid var(--yellow)'; } }; });
     }
     function place(ci, slot) { const old = crateOrder.slots.indexOf(ci); if (old >= 0) crateOrder.slots[old] = null; if (slot !== null) { const prev = crateOrder.slots[slot]; crateOrder.slots[slot] = ci; if (prev !== null && old >= 0) crateOrder.slots[old] = prev; } thunk(); draw(); }
@@ -358,6 +365,13 @@ ${answerBox('s3', 'Two words')}`;
         if (s) place(ci, +s.dataset.slot); else if (d) place(ci, null); };
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     }
+    $('doors').onclick = () => {
+      const ok = crateOrder.slots.every((ci, n) => ci !== null && list[ci].tagStop === RIGHT[n]);
+      if (ok) { woohoo(); sync.update(rowPath(), { holdOk: true }); return; }
+      lockUntil = Date.now() + 30000; beep(196, .18, 'sine'); setTimeout(() => beep(165, .25, 'sine'), 140);
+      $('holdmsg').className = 'msg bad'; $('holdmsg').textContent = 'Tower: "Negative, that load is unbalanced. Heaviest first. Recheck and try again in 30 seconds."';
+      draw(); setTimeout(draw, 30100);
+    };
     $('hold').onclick = e => { const s = e.target.closest('.slot'); if (s && sel !== null && !e.target.closest('.crate')) { place(sel, +s.dataset.slot); sel = null; } };
     draw();
   }

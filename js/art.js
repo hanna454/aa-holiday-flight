@@ -44,6 +44,9 @@ function stamp(city,ic,earned){
 }
 
 // Luggage tag
+function tagFront(city,ic){
+ return `<svg viewBox="0 0 120 170" class="tagsvg" aria-label="${city} souvenir tag"><path d="M60 4 C70 4 74 14 74 20 L110 44 Q116 48 116 56 V156 Q116 166 106 166 H14 Q4 166 4 156 V56 Q4 48 10 44 L46 20 C46 14 50 4 60 4Z" fill="#6c33d8" stroke="#391590" stroke-width="2"/><circle cx="60" cy="30" r="8" fill="#f9f0ff" stroke="#391590" stroke-width="2"/><g transform="translate(36 62) scale(.8)" style="color:#fcd639">${ICONS[ic]}</g><text x="60" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Figtree,sans-serif" letter-spacing="1">${city.toUpperCase()}</text></svg>`;
+}
 function tag(l,d,label){
  return `<svg viewBox="0 0 120 170" class="tagsvg" aria-label="Luggage tag ${l} ${d}"><path d="M60 4 C70 4 74 14 74 20 L110 44 Q116 48 116 56 V156 Q116 166 106 166 H14 Q4 166 4 156 V56 Q4 48 10 44 L46 20 C46 14 50 4 60 4Z" fill="#fcd639" stroke="#c9a51e" stroke-width="2"/><circle cx="60" cy="30" r="8" fill="#fff8d6" stroke="#c9a51e" stroke-width="2"/><text x="60" y="98" text-anchor="middle" font-size="44" font-weight="700" fill="#391590" font-family="Figtree,sans-serif" font-weight="800">${l}</text><line x1="26" y1="112" x2="94" y2="112" stroke="#391590" stroke-width="2" stroke-dasharray="4 4"/><text x="60" y="150" text-anchor="middle" font-size="34" font-weight="700" fill="#391590" font-family="Figtree,sans-serif" font-weight="800">${d}</text>${label?`<text x="60" y="70" text-anchor="middle" font-size="10" fill="#391590" font-family="Figtree,sans-serif" letter-spacing="1">${label}</text>`:''}</svg>`;
 }
@@ -69,5 +72,5 @@ function transitMap(st){
  return `<svg viewBox="0 0 660 380" width="100%" role="img" aria-label="Purpose Line transit map">${t}</svg>`;
 }
 
-window.AA_ART={logo,icon,stamp,tag,windowScene,routeStrip,transitMap,glyph,PHONE,ITEMS};
+window.AA_ART={logo,icon,stamp,tag,tagFront,windowScene,routeStrip,transitMap,glyph,PHONE,ITEMS};
 })();
