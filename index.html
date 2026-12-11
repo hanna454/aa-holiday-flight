@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=13">
+<link rel="stylesheet" href="css/app.css?v=14">
 </head>
 <body>
 <header class="bar"><div class="barin">
@@ -17,6 +17,7 @@
     <span class="pill" id="clock" hidden>00:00</span>
     <span class="pill" id="calls" hidden></span>
     <button class="ghost" id="sndbtn">Sound on</button>
+    <button class="ghost" id="notesbtn" hidden>Team notes</button>
     <button class="ghost" id="boxbtn" hidden>Snack box</button>
     <button class="ghost" id="logbtn" hidden>Flight log</button>
   </div>
@@ -25,16 +26,17 @@
 <main id="app"><p class="muted">Loading your flight…</p></main>
 <div class="photocredit">Photos: Jan Antonin Kolar, Resource Boy and others on Unsplash.</div>
 
+<aside class="drawer" id="notes" aria-label="Team notes"><header><h3>Team notes</h3><button class="ghost" id="notesclose">Close</button></header><div class="notesbody"><p class="muted" style="margin:0 0 8px;font-size:14px">Everyone on your team sees and edits this pad live. Jot down clues, letters and guesses.</p><textarea id="notepad" maxlength="4000" placeholder="Start typing..."></textarea><div class="muted" id="notesby" style="font-size:12px;margin-top:6px"></div></div></aside>
 <aside class="drawer" id="drawer" aria-label="Flight log"><header><h3>Flight log</h3><button class="ghost" id="logclose">Close</button></header><div class="list" id="loglist"></div></aside>
 <div class="overlay" id="ov"><div class="modal" id="ovbody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/config.js?v=13"></script>
-<script src="js/answers.js?v=13"></script>
-<script src="js/content.js?v=13"></script>
-<script src="js/art.js?v=13"></script>
-<script src="js/sync.js?v=13"></script>
-<script src="js/sound.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/answers.js?v=14"></script>
+<script src="js/content.js?v=14"></script>
+<script src="js/art.js?v=14"></script>
+<script src="js/sync.js?v=14"></script>
+<script src="js/sound.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
 </body>
 </html>
