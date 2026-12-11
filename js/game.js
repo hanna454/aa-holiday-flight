@@ -60,6 +60,10 @@
   const atGate = () => row && PLAY.includes(stage()) && stage() !== 's1' && !row.arriveAt && !row.forced;
   const myRoles = st => { const p = row && row.players && row.players[sync.uid]; return (p && p.roles && p.roles[st]) || {}; };
   const players = () => Object.entries((row && row.players) || {}).map(([id, p]) => ({ id, ...p, on: p.online !== false && sync.now() - (p.seen || 0) < 70000 }));
+  const PARTS = { s1: ['Card A', 'Card B'], s2: ['Ticket A', 'Ticket B'], s3: ['Word 1', 'Word 2'] };
+  const partDone = (st, p) => !!(row && row.parts && row.parts[st] && row.parts[st][p]);
+  const givenHints = st => { const v = row && row.hints && row.hints[st]; return Array.isArray(v) ? v : Array.from({ length: v || 0 }, (_, i) => i); };
+  const nextHint = (st, cur) => { const v = cur.hints && cur.hints[st], given = Array.isArray(v) ? v : Array.from({ length: v || 0 }, (_, i) => i); const pd = p => !!(cur.parts && cur.parts[st] && cur.parts[st][p]); return C.hints[st].findIndex((h, i) => !given.includes(i) && (h.p === '*' || !pd(h.p))); };
   const hintsLeft = () => SET.hintBudget - ((row && row.hintsUsed) || 0);
   const elapsed = () => { if (!row || !row.startedAt) return 0; const end = row.finishedAt || sync.now(); return end - row.startedAt + ((row.hintsUsed || 0) * SET.hintPenaltySec * 1000); };
 
@@ -148,8 +152,9 @@
       const mine = !!myRoles(st)[r], taken = !mine && roleHolder(st, r);
       b.classList.toggle('on', mine); b.classList.toggle('taken', !!taken); const w = b.querySelector('.who'); if (w) w.innerHTML = mine ? 'You' : taken ? esc(taken.name) : 'Open';
     });
-    const hl = $('hintlist'); if (hl) { const n = (row.hints && row.hints[st]) || 0; hl.innerHTML = C.hints[st].slice(0, n).map(h => `<li>${esc(h)}</li>`).join(''); }
-    const hb = $('hintbtn'); if (hb) { const n = (row.hints && row.hints[st]) || 0; const left = hintsLeft(); hb.disabled = false; hb.textContent = n >= C.hints[st].length ? 'No more hints here' : left <= 0 ? 'Hang in there, passengers' : `Call the cockpit (+2 min, ${left} left)`; }
+    const hl = $('hintlist'); if (hl) { hl.innerHTML = givenHints(st).map(i => C.hints[st][i]).filter(Boolean).map(h => `<li>${esc(h.t || h)}</li>`).join(''); }
+    if (PARTS[st] || st === 's4') ['a', 'b'].forEach(p => { const el = $(p === 'a' ? 'ans' : 'ans2'); if (el && partDone(st, p) && !el.disabled) { el.value = row.parts[st][p]; el.disabled = true; el.classList.add('good'); } });
+    const hb = $('hintbtn'); if (hb) { const more = nextHint(st, row) >= 0; const left = hintsLeft(); hb.disabled = false; hb.textContent = !more ? 'No more hints here' : left <= 0 ? 'Hang in there, passengers' : `Call the cockpit (+2 min, ${left} left)`; }
     const ll = $('loglist'); if (ll) ll.innerHTML = logEntries().map(e => `<div class="entry"><div class="k">${e.kind === 'tower' ? 'Morristown tower' : 'Captain Allie'}</div>${esc(e.text)}${e.special ? `<div class="sp">${esc(e.special)}</div>` : ''}</div>`).reverse().join('');
   }
   function roleHolder(st, r) { return players().find(p => p.id !== sync.uid && p.on && p.roles && p.roles[st] && p.roles[st][r]); }
@@ -220,7 +225,7 @@ ${ART.windowScene()}
   function bindStamp() { confetti(); $('flygo').onclick = () => sync.transact(rowPath(), cur => { if (!cur || cur.arriveAt || cur.stage !== stage()) return undefined; cur.arriveAt = sync.now() + legMs(cur.stage); return cur; }); }
 
   function cockpit(st) { return `<div class="cockpit"><button id="hintbtn"></button><span class="muted" style="font-size:14px">Your team shares ${SET.hintBudget} calls for the whole flight.</span><ol id="hintlist"></ol></div>`; }
-  function answerBox(st, ph) { return `<div class="panel" style="margin-top:16px"><label for="ans" style="font-weight:700">Team answer</label><div class="answer"><input id="ans" placeholder="${ph}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
+  function answerBox(st) { const [la, lb] = PARTS[st]; return `<div class="panel" style="margin-top:16px"><div style="font-weight:700;margin-bottom:6px">Team answer</div><div class="answer two"><input id="ans" placeholder="${la}" aria-label="${la}" autocomplete="off"><input id="ans2" placeholder="${lb}" aria-label="${lb}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="muted" style="font-size:13px;margin-top:4px">Each box locks in as soon as it's right, so you can submit one at a time.</div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
   function rolePicker(st, note) {
     return `<div class="roles">${C.roles[st].map(r => `<button class="role" data-role="${r.id}"><span>${r.name}</span><small>${r.blurb}</small><span class="who"></span></button>`).join('')}</div><p class="muted" style="margin:-6px 0 4px;font-size:14px">${note}</p><div class="msg bad" id="rolemsg" style="margin:0 0 12px;min-height:1.2em"></div>`;
   }
@@ -240,7 +245,7 @@ ${ART.windowScene()}
     return `${head('s1')}<p class="lead">Grab your drink. Each passenger takes a role and sees only their piece, so talk it out.</p>
 ${rolePicker('s1', 'One person per role. Fewer than 6 of you? Someone takes two roles, or use Pantry 2 and 3. Tap your role again to give it up.')}
 ${any ? `<div class="grid2">${shelves ? `<div class="panel">${shelves}</div>` : ''}<div class="stack">${cards}</div></div>` : `<div class="pickrole">Pick your role above to see your piece of the puzzle.</div>`}
-${answerBox('s1', 'Type what the recipe spells')}`;
+${answerBox('s1')}`;
   }
 
   function viewS2() {
@@ -251,14 +256,14 @@ ${answerBox('s1', 'Type what the recipe spells')}`;
     return `${head('s2')}<p class="lead">PwP Treats provides job training for veterans and Chicagoans experiencing homelessness. Ride their line and note where each leg ends.</p>
 ${rolePicker('s2', 'One person per role. Fewer than 4 of you? Someone takes two. Map North and Map South each see half the map; both see the Green Line.')}
 ${any ? `<div class="grid2">${map || '<div></div>'}<div class="stack">${tickets}</div></div>` : `<div class="pickrole">Pick your role above to see your piece of the puzzle.</div>`}
-${answerBox('s2', 'Type what the stations spell')}`;
+${answerBox('s2')}`;
   }
 
   function viewS3() {
     const items = ART.ITEMS.map((it, i) => `<button class="obj" data-i="${i}" aria-label="Pick up ${esc(it.name)}" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;transform:rotate(${it.r}deg)">${it.thumb}</button>`).join('');
     return `${head('s3')}<p class="lead">Kay's praline recipe came from her Cherokee grandmother. Everyone sees the same table. Click anything to pick it up.</p>
 <div class="desk" id="desk"><div class="grain"></div>${items}</div>
-${answerBox('s3', 'Two words')}`;
+${answerBox('s3')}`;
   }
 
   function viewS4() {
@@ -288,7 +293,7 @@ ${answerBox('s3', 'Two words')}`;
     return `<div class="landed"><div class="eyebrow">Landed · Morristown, NJ</div><div class="bignum">ALGN-2027</div>
 <h1 class="title">Cleared to land. Happy 2027!</h1>${allie(land.text)}
 <div class="panel" style="display:flex;gap:28px;justify-content:center;flex-wrap:wrap"><div><div class="muted">Flight time</div><div class="bignum" style="font-size:36px">${t}</div></div><div><div class="muted">Cockpit calls</div><div class="bignum" style="font-size:36px">${(row.hintsUsed || 0)}</div></div><div><div class="muted">Team</div><div class="bignum" style="font-size:36px">${esc(row.name || me.row)}</div></div></div>
-<p class="lead" style="text-align:center">Open your pretzels and head back to the main room for the leaderboard.</p></div>`;
+<div class="backroom">Open your pretzels and head back to the main room. The leaderboard is up!</div></div>`;
   }
   function viewEnded() {
     return `<div class="landed"><div class="eyebrow">Thanks for flying Alignable Air</div><h1 class="title">That's a wrap on today's flight.</h1><p class="lead">Head back to the main room for the leaderboard and the pretzel toast.</p>${ART.logo(80, 'var(--purple)')}</div>`;
@@ -308,7 +313,7 @@ ${answerBox('s3', 'Two words')}`;
       sync.update(rowPath() + '/players/' + sync.uid, { ['roles/' + st]: Object.keys(R).length ? R : null });
     });
     const hb = $('hintbtn'); if (hb) hb.onclick = () => {
-      sync.transact(rowPath(), cur => { if (!cur) return undefined; const used = cur.hintsUsed || 0; cur.hints = cur.hints || {}; const n = cur.hints[st] || 0; if (used >= SET.hintBudget || n >= C.hints[st].length) return undefined; cur.hintsUsed = used + 1; cur.hints[st] = n + 1; return cur; });
+      sync.transact(rowPath(), cur => { if (!cur) return undefined; const used = cur.hintsUsed || 0, i = nextHint(st, cur); if (used >= SET.hintBudget || i < 0) return undefined; cur.hints = cur.hints || {}; const v = cur.hints[st], given = Array.isArray(v) ? v.slice() : Array.from({ length: v || 0 }, (_, k) => k); given.push(i); cur.hints[st] = given; cur.hintsUsed = used + 1; return cur; });
       beep(660, .15);
     };
     const sub = $('submit'), a = $('ans'), m = $('amsg');
@@ -324,17 +329,32 @@ ${answerBox('s3', 'Two words')}`;
 
   async function submit(st) {
     const a = $('ans'), m = $('amsg'); m.className = 'msg';
-    if (!a.value.trim() || (st === 's4' && !$('ans2').value.trim())) { m.className = 'msg bad'; m.textContent = 'Enter an answer first'; return; }
+    const two = !!(PARTS[st] || st === 's4'), b = $('ans2');
+    if (two ? (!a.value.trim() && !(b && b.value.trim())) : !a.value.trim()) { m.className = 'msg bad'; m.textContent = 'Enter an answer first'; return; }
     const need = openRoles(st);
     if (need.length && !a.dataset.warned) { a.dataset.warned = 1; m.className = 'msg bad'; m.textContent = 'Heads up: nobody has claimed ' + need.join(', ') + ' yet. Press Submit again to send anyway.'; return; }
     if (st === 'fin' && !(row && row.holdOk)) { m.className = 'msg bad'; m.textContent = 'Tower: "Load your hold and close the cargo doors first."'; return; }
     let ok;
-    if (st === 's4') ok = (await check('s4a', a.value)) && (await check('s4b', $('ans2').value));
-    else ok = await check(st, a.value);
+    if (two) {
+      const got = {}, res = {};
+      for (const [p, el] of [['a', a], ['b', b]]) { if (partDone(st, p)) { got[p] = row.parts[st][p]; continue; } const v = el.value.trim(); if (v && await check(st + p, v)) { got[p] = v; res[p] = true; } else if (v) res[p] = false; }
+      const newly = Object.keys(res).filter(p => res[p]);
+      if (newly.length) { const patch = {}; newly.forEach(p => patch[p] = got[p]); await sync.update(rowPath() + '/parts/' + st, patch); chime(); }
+      ok = !!(got.a && got.b);
+      if (!ok) {
+        const lab = p => PARTS[st] ? PARTS[st][p === 'a' ? 0 : 1] : (p === 'a' ? 'The equation' : 'Riddle II');
+        const wrong = Object.keys(res).filter(p => !res[p]);
+        m.className = newly.length && !wrong.length ? 'msg ok' : 'msg bad';
+        m.textContent = [newly.map(p => lab(p) + ' is right!').join(' '), wrong.map(p => lab(p) + " isn't quite it.").join(' ')].filter(Boolean).join(' ') + (got.a || got.b ? ' Keep going on the other one.' : '');
+        if (wrong.length) { beep(196, .18, 'sine'); setTimeout(() => beep(165, .25, 'sine'), 140); }
+        return;
+      }
+      a.value = got.a; if (b) b.value = got.b;
+    } else ok = await check(st, a.value);
     if (!ok) { m.className = 'msg bad'; m.textContent = st === 's4' ? "Something's off. Check both answers." : st === 'fin' ? 'Tower: "Negative. That flight is not on our board."' : 'Not quite. Keep at it.'; beep(196, .18, 'sine'); setTimeout(() => beep(165, .25, 'sine'), 140); return; }
     m.className = 'msg ok'; m.textContent = 'Correct!';
     if (st === 'fin') { await sync.transact(rowPath(), cur => { if (!cur || cur.stage !== 'fin') return undefined; cur.stage = 'landed'; cur.finishedAt = sync.now(); return cur; }); return; }
-    const tagTxt = await decodeTag(st, a.value), next = PLAY[PLAY.indexOf(st) + 1];
+    const tagTxt = await decodeTag(st, st === 's4' ? a.value : (PARTS[st] ? a.value + ' ' + b.value : a.value)), next = PLAY[PLAY.indexOf(st) + 1];
     await sync.transact(rowPath(), cur => { if (!cur || cur.stage !== st) return undefined; cur.tags = cur.tags || {}; cur.tags[st] = tagTxt; cur.solved = cur.solved || {}; cur.solved[st] = sync.now(); cur.stage = next; cur.arriveAt = null; return cur; });
   }
 

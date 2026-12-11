@@ -81,10 +81,11 @@ window.AA_CONTENT = {
   },
 
   hints: {
-    s1: ['Bartenders: read your lines out loud. Pantry: answer only for your row.', 'A dash is a first letter.', 'A twist is a last letter.'],
-    s2: ['Conductors read one leg at a time. Map holders call out the letter where it ends.', 'Count stops after you board, not the station you are standing on.', 'Ticket A spells SAFE.'],
-    s3: ['The grandkids played tic-tac-toe more than once. Check everything on the table, front and back.', 'Who measures in fifths? Those numbers are not really measurements.', 'The bottom number is a button on the phone. The top number tells you which letter on it.'],
-    s4: ['Rough-coated twins are burlap sacks. Look up.', 'Back wall, above the pastry cases.', 'Riddle II is a drinking chocolate. Riddle III hangs near the cases.'],
-    fin: ['Each crate is one of the snacks you were served. Load them by weight.', 'Ate the evidence? Allie mentioned something about every snack she served. Check the flight log.', 'Doors closed? Read the letters across the tag backs, then the numbers.']
+    // p: 'a' = first answer box, 'b' = second, '*' = both. Hints for a box the team already solved are skipped.
+    s1: [{ p: '*', t: 'Bartenders: read your lines out loud. Pantry: answer only for your row.' }, { p: '*', t: 'A dash is a first letter.' }, { p: '*', t: 'A twist is a last letter.' }, { p: 'b', t: "Card B spells where you're headed next." }],
+    s2: [{ p: '*', t: 'Conductors read one leg at a time. Map holders call out the letter where it ends.' }, { p: '*', t: 'Count stops after you board, not the station you are standing on.' }, { p: 'a', t: 'Ticket A spells SAFE.' }, { p: 'b', t: 'Ticket B spells a word for shelter. The long ride north is the last letter.' }],
+    s3: [{ p: 'a', t: "The recipe card's title is written in a code. Grandma's tic-tac-toe key is split across the table, front and back." }, { p: 'a', t: 'Plain grids and dotted grids, plain Xs and dotted Xs. Find all four pieces of the key.' }, { p: 'b', t: 'Who measures in fifths? Those numbers are not really measurements.' }, { p: 'b', t: '"Call if you get stuck." The bottom number is a button on the phone. The top number tells you which letter on it.' }],
+    s4: [{ p: 'a', t: 'Rough-coated twins are burlap sacks. Look up.' }, { p: 'a', t: 'Back wall, above the pastry cases. Riddle III hangs near the cases too.' }, { p: 'b', t: 'Riddle II is a drinking chocolate. Look for the yellow box.' }],
+    fin: [{ p: '*', t: 'Each crate is one of the snacks you were served. Load them by weight.' }, { p: '*', t: 'Ate the evidence? Allie mentioned something about every snack she served. Check the flight log.' }, { p: '*', t: 'Doors closed? Read the letters across the tag backs, then the numbers.' }]
   }
 };
