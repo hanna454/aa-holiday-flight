@@ -98,7 +98,7 @@
   // ---------- top bar ----------
   function bar() {
     const st = stage(), started = row && row.startedAt;
-    $('clock').hidden = !started; $('calls').hidden = !started; $('logbtn').hidden = !started; $('boxbtn').hidden = !(me.row && me.name);
+    $('clock').hidden = !started; $('calls').hidden = !started; $('logbtn').hidden = !started; $('boxbtn').hidden = !(me.row && me.name); $('notesbtn').hidden = !(me.row && me.name);
     if (started) { $('clock').textContent = 'Flight time ' + mmss(elapsed()); $('calls').textContent = 'Cockpit calls left: ' + Math.max(0, hintsLeft()); }
     const f = $('fno');
     if (st === 'fin' && !flying() && !atGate()) { f.hidden = false; f.textContent = 'Flight ????-????'; f.classList.add('glitch'); }
@@ -152,6 +152,8 @@
       const mine = !!myRoles(st)[r], taken = !mine && roleHolder(st, r);
       b.classList.toggle('on', mine); b.classList.toggle('taken', !!taken); const w = b.querySelector('.who'); if (w) w.innerHTML = mine ? 'You' : taken ? esc(taken.name) : 'Open';
     });
+    const np = $('notepad'); if (np && row && document.activeElement !== np && (row.notes || '') !== np.value) np.value = row.notes || '';
+    const nb = $('notesby'); if (nb && row) nb.textContent = row.notesBy ? 'Last edit: ' + row.notesBy : '';
     const hl = $('hintlist'); if (hl) { hl.innerHTML = givenHints(st).map(i => C.hints[st][i]).filter(Boolean).map(h => `<li>${esc(h.t || h)}</li>`).join(''); }
     if (PARTS[st] || st === 's4') ['a', 'b'].forEach(p => { const el = $(p === 'a' ? 'ans' : 'ans2'); if (el && partDone(st, p) && !el.disabled) { el.value = row.parts[st][p]; el.disabled = true; el.classList.add('good'); } });
     const hb = $('hintbtn'); if (hb) { const more = nextHint(st, row) >= 0; const left = hintsLeft(); hb.disabled = false; hb.textContent = !more ? 'No more hints here' : left <= 0 ? 'Hang in there, passengers' : `Call the cockpit (+2 min, ${left} left)`; }
@@ -225,7 +227,7 @@ ${ART.windowScene()}
   function bindStamp() { confetti(); $('flygo').onclick = () => sync.transact(rowPath(), cur => { if (!cur || cur.arriveAt || cur.stage !== stage()) return undefined; cur.arriveAt = sync.now() + legMs(cur.stage); return cur; }); }
 
   function cockpit(st) { return `<div class="cockpit"><button id="hintbtn"></button><span class="muted" style="font-size:14px">Your team shares ${SET.hintBudget} calls for the whole flight.</span><ol id="hintlist"></ol></div>`; }
-  function answerBox(st) { const [la, lb] = PARTS[st]; return `<div class="panel" style="margin-top:16px"><div style="font-weight:700;margin-bottom:6px">Team answer</div><div class="answer two"><input id="ans" placeholder="${la}" aria-label="${la}" autocomplete="off"><input id="ans2" placeholder="${lb}" aria-label="${lb}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="muted" style="font-size:13px;margin-top:4px">Each box locks in as soon as it's right, so you can submit one at a time.</div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
+  function answerBox(st) { const [la, lb] = PARTS[st]; return `<div class="panel" style="margin-top:16px"><div style="font-weight:700;margin-bottom:6px">Team answer</div><div class="answer two"><input id="ans" placeholder="${la}" aria-label="${la}" autocomplete="off"><input id="ans2" placeholder="${lb}" aria-label="${lb}" autocomplete="off"><button class="primary" id="submit">Submit</button></div><div class="muted" style="font-size:13px;margin-top:4px">One answer per team. Anyone can type it in, and it counts for everyone. Each box locks in as soon as it's right, so you can submit one at a time.</div><div class="msg" id="amsg"></div>${cockpit(st)}</div>`; }
   function rolePicker(st, note) {
     return `<div class="roles">${C.roles[st].map(r => `<button class="role" data-role="${r.id}"><span>${r.name}</span><small>${r.blurb}</small><span class="who"></span></button>`).join('')}</div><p class="muted" style="margin:-6px 0 4px;font-size:14px">${note}</p><div class="msg bad" id="rolemsg" style="margin:0 0 12px;min-height:1.2em"></div>`;
   }
@@ -271,7 +273,7 @@ ${answerBox('s3')}`;
 <p><a class="primary" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none;color:#fff;background:var(--purple)" href="${C.tourUrl}" target="_blank" rel="noopener">Open the 360° bakery tour</a></p>
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:20px">${C.riddles.map((r, i) => `<div class="riddle"><span class="num">${['I', 'II', 'III'][i]}</span><div class="hand" style="margin-top:8px">${esc(r)}</div></div>`).join('')}</div>
 <div class="panel" style="margin-top:16px"><div class="eq">[I] <span class="blank">_ _ _ _</span> × [III] <span class="blank">_</span> = <input id="ans" inputmode="numeric" aria-label="Equation answer" autocomplete="off"></div>
-<div class="eq">[II] = <input id="ans2" aria-label="Riddle II answer" autocomplete="off" style="width:240px"></div>
+<div class="eq">[II] = <input id="ans2" aria-label="Riddle II answer" autocomplete="off" style="width:240px"></div><div class="muted" style="font-size:13px">One answer per team. Anyone can type it in, and it counts for everyone. Each answer locks in as soon as it's right.</div>
 <div class="answer"><button class="primary" id="submit">Submit both</button></div><div class="msg" id="amsg"></div>${cockpit('s4')}</div>`;
   }
 
@@ -285,7 +287,7 @@ ${answerBox('s3')}`;
 <div class="dock" id="dock" style="margin-top:12px"></div>
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px"><button class="primary" id="doors">Close the cargo doors</button><div class="msg" id="holdmsg" style="margin:0"></div></div>
 </div>
-<div class="panel" style="margin-top:16px"><div class="confirm"><label for="ans">Confirm flight</label><input id="ans" placeholder="____-____" maxlength="10" autocomplete="off"><button class="primary" id="submit">Request landing</button></div><div class="msg" id="amsg"></div>${cockpit('fin')}</div>`;
+<div class="panel" style="margin-top:16px"><div class="confirm"><label for="ans">Confirm flight</label><input id="ans" placeholder="____-____" maxlength="10" autocomplete="off"><button class="primary" id="submit">Request landing</button></div><div class="muted" style="font-size:13px;margin-top:4px">One answer per team. Anyone can type it in, and it counts for everyone.</div><div class="msg" id="amsg"></div>${cockpit('fin')}</div>`;
   }
 
   function viewLanded() {
@@ -412,7 +414,7 @@ ${answerBox('s3')}`;
   function openOv(html) { $('ovbody').innerHTML = html; $('ov').classList.add('on'); }
   function closeOv() { $('ov').classList.remove('on'); }
   $('ov').onclick = e => { if (e.target.id === 'ov') closeOv(); };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeOv(); $('drawer').classList.remove('on'); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeOv(); $('drawer').classList.remove('on'); $('notes').classList.remove('on'); } });
   function showStamp(st, t) {
     const s = stopOf(st), [l, d] = t.split(' · '), next = stopOf(PLAY[PLAY.indexOf(st) + 1]);
     thunk(); setTimeout(chime, 300);
@@ -430,6 +432,10 @@ ${answerBox('s3')}`;
     openOv(`<h2 style="margin-bottom:4px">Your ${sp ? 'allergy-friendly ' : ''}snack box</h2><p class="muted" style="margin:0 0 14px">No box in your lap? Here's what's inside.</p><div class="boxgrid">${[list.find(x => x.tagStop === 's1')].concat(list.filter(x => x.tagStop !== 's1')).map(x => card(x.name, x.maker, notes[x.name])).join('')}${carry.map(c => card(c[0], c[1], 'Save for landing')).join('')}</div><button class="primary" id="boxclose" style="margin-top:16px">Close</button>`);
     $('boxclose').onclick = closeOv;
   };
+  let noteT = null;
+  $('notesbtn').onclick = () => { $('drawer').classList.remove('on'); $('notes').classList.add('on'); const np = $('notepad'); if (row && document.activeElement !== np) np.value = row.notes || ''; np.focus(); };
+  $('notesclose').onclick = () => $('notes').classList.remove('on');
+  $('notepad').addEventListener('input', () => { clearTimeout(noteT); noteT = setTimeout(() => sync.update(rowPath(), { notes: $('notepad').value.slice(0, 4000), notesBy: me.name }), 400); });
   $('logbtn').onclick = () => { live(); $('drawer').classList.add('on'); };
   $('logclose').onclick = () => $('drawer').classList.remove('on');
   function confetti() { const c = document.createElement('div'); c.className = 'confetti'; const cols = ['#6c33d8', '#fcd639', '#391590', '#cbb2f2', '#fff']; c.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * .8}s"></i>`).join(''); document.body.appendChild(c); setTimeout(() => c.remove(), 6500); }
