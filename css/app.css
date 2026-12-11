@@ -228,3 +228,6 @@ button.big{min-height:56px;font-size:18px;padding:0 28px;margin-top:8px}
 .tg.flip.over .f{transform:rotateY(-180deg)}.tg.flip.over .b{transform:rotateY(0)}
 .crate.sealed{cursor:default}
 #doors[disabled]{opacity:.5;cursor:not-allowed}
+.answer.two{display:flex;gap:10px;flex-wrap:wrap}.answer.two input{flex:1 1 180px}
+input.good{border-color:var(--ok);background:#e2f0dc;color:#095431;font-weight:700}
+.backroom{margin:18px auto 0;max-width:640px;text-align:center;font-weight:800;font-size:20px;color:var(--deep);background:var(--yellow);border-radius:12px;padding:16px 20px}
