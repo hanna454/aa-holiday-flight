@@ -231,3 +231,7 @@ button.big{min-height:56px;font-size:18px;padding:0 28px;margin-top:8px}
 .answer.two{display:flex;gap:10px;flex-wrap:wrap}.answer.two input{flex:1 1 180px}
 input.good{border-color:var(--ok);background:#e2f0dc;color:#095431;font-weight:700}
 .backroom{margin:18px auto 0;max-width:640px;text-align:center;font-weight:800;font-size:20px;color:var(--deep);background:var(--yellow);border-radius:12px;padding:16px 20px}
+.notesbody{padding:16px;display:flex;flex-direction:column;flex:1;min-height:0}
+#notepad{flex:1;min-height:240px;width:100%;resize:none;border:1px solid var(--line);border-radius:8px;padding:12px;font:15px/1.5 "Proxima Nova",Figtree,sans-serif;background:#fffdf5}
+#notepad:focus{outline:none;box-shadow:var(--shadow-focus,0 0 0 3px rgba(108,51,216,.3));border-color:var(--purple)}
+.drawer header h3{color:#fff}
